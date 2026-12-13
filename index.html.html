@@ -1,0 +1,3239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>상상우리캔버스 (Sangsang Woori Canvas) - 공간 예약 및 통합 관리 시스템</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Pretendard & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0F172A',
+              blue: '#1E40AF',
+              light: '#EFF6FF',
+              emerald: '#059669',
+              amber: '#D97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .tab-active {
+      background-color: #1E40AF;
+      color: #FFFFFF;
+      box-shadow: 0 4px 6px -1px rgba(30, 64, 175, 0.25);
+    }
+    .flow-arrow::after {
+      content: '→';
+      font-size: 1.25rem;
+      color: #94A3B8;
+      font-weight: bold;
+    }
+    @media (max-width: 768px) {
+      .flow-arrow::after {
+        content: '↓';
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 글로벌 네비게이션 바 -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+        <!-- 로고 및 시스템 타이틀 -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center shadow-inner">
+          <!-- 승인 대기 알림 뱃지 (모바일용 빠른 이동 - 관리자 로그인 시에만 표시) -->
+          <button id="mobile-admin-btn" onclick="switchTab('admin')" class="hidden md:hidden relative p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="mobile-pending-badge" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">2</span>
+          </button>
+        </div>
+
+        <!-- 메인 화면 전환 탭: 기본은 고객 첫페이지 + 관리자 로그인 버튼만 노출 -->
+        <nav class="flex flex-wrap items-center gap-1.5 bg-slate-800/80 p-1.5 rounded-xl border border-slate-700/70">
+          <button id="nav-home" onclick="switchTab('home')" class="nav-btn tab-active flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span>1. 예약 접수 첫페이지</span>
+          </button>
+
+          <!-- 관리자 로그인 시에만 노출되는 2~4번 메뉴 그룹 -->
+          <div id="admin-nav-group" class="hidden flex-wrap items-center gap-1.5">
+            <button id="nav-book" onclick="switchTab('book')" class="nav-btn text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              <span>2. 시간별 현황 &amp; 예약접수</span>
+            </button>
+            <button id="nav-admin" onclick="switchTab('admin')" class="nav-btn text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all relative">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>3. 관리자 승인 · 정산</span>
+              <span id="nav-pending-count" class="ml-1 px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-slate-950">2</span>
+            </button>
+            <button id="nav-arch" onclick="switchTab('arch')" class="nav-btn text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+              <i data-lucide="network" class="w-4 h-4"></i>
+              <span>4. 시스템 구성도</span>
+            </button>
+          </div>
+
+          <!-- 관리자 로그인 / 로그아웃 버튼 -->
+          <button id="btn-admin-auth" onclick="toggleAdminAuth()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-700/80 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-600 transition-all">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span id="btn-admin-auth-text">관리자 로그인</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- 토스트 알림 컨테이너 (alert 대체) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- 메인 컨텐츠 영역 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- [TAB 1] 예약 접수 첫페이지 (랜딩 · 공간 소개 · 실시간 예약 가능 유무 조회) -->
+    <!-- ===================================================================== -->
+    <section id="tab-home" class="space-y-8">
+      <!-- Hero 섹션 + 빠른 예약 가능 유무 조회 위젯 -->
+      <div class="relative rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6 sm:p-10 shadow-xl overflow-hidden border border-slate-800">
+        <!-- 배경 장식 -->
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- 좌측: 브랜드 및 공간 포털 안내 -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>서울 중구 충무로 · 상상우리캔버스 공식 예약 포털</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              비즈니스 포럼부터 팀 미팅까지,<br/>
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-emerald-300 to-teal-200">
+                상상우리캔버스 공간 예약
+              </span>
+            </h1>
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+              내부 임직원과 외부 기업·기관 고객 모두 원하는 날짜와 시간의 <strong>실시간 예약 가능 유무</strong>를 즉시 확인하고 간편하게 대관을 신청할 수 있습니다.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <a href="#space-cards-section" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm border border-white/15 transition flex items-center gap-2">
+                <i data-lucide="building-2" class="w-4 h-4"></i>
+                <span>공간별 시설 · 요금 안내</span>
+              </a>
+              <button type="button" onclick="focusGuestTimetable()" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm shadow-lg transition flex items-center gap-2">
+                <i data-lucide="calendar-search" class="w-4 h-4"></i>
+                <span>오늘 시간별 예약 현황 확인하기</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 우측: 빠른 예약 가능 유무 실시간 조회 위젯 -->
+          <div class="lg:col-span-5 bg-white text-slate-900 rounded-2xl p-5 sm:p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h2 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                <i data-lucide="search-check" class="w-5 h-5 text-blue-600"></i>
+                <span>빠른 예약 가능 유무 조회</span>
+              </h2>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">실시간 연동</span>
+            </div>
+
+            <div class="space-y-3.5">
+              <!-- 예약자 구분 미니 선택 -->
+              <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl text-xs font-bold">
+                <button type="button" id="quick-type-internal" onclick="setQuickUserType('internal')" class="py-2 rounded-lg bg-white text-blue-700 shadow-xs transition">
+                  내부 직원 (감면/무료)
+                </button>
+                <button type="button" id="quick-type-external" onclick="setQuickUserType('external')" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                  외부 고객 (일반대관)
+                </button>
+              </div>
+
+              <!-- 공간 & 날짜 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">공간 선택</label>
+                  <select id="quick-room" onchange="evaluateQuickCheck()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="lounge">라운지 (35~40인)</option>
+                    <option value="gyeongheom">경험룸 2F (24~30인)</option>
+                    <option value="jawon">자원룸 3F (24~30인)</option>
+                    <option value="jihye">지혜룸 2F (20~24인)</option>
+                    <option value="toktok">톡톡룸 2F (4~6인)</option>
+                    <option value="sangdam">상담실 2F (2~4인)</option>
+                    <option value="combined">결합공간: 라운지+지혜룸 (80인)</option>
+                    <option value="rooftop">루프탑 3F (6인 이상)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">이용 날짜</label>
+                  <input type="date" id="quick-date" onchange="evaluateQuickCheck()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+
+              <!-- 시작 ~ 종료 시간 -->
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">시작 시간</label>
+                  <select id="quick-start" onchange="handleQuickStartChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">종료 시간</label>
+                  <select id="quick-end" onchange="evaluateQuickCheck()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                </div>
+              </div>
+
+              <!-- 실시간 판별 결과 박스 -->
+              <div id="quick-result-box" class="rounded-xl p-3.5 border transition-all">
+                <!-- JS 동적 렌더링 -->
+              </div>
+
+              <!-- 바로 예약 접수 이동 버튼 -->
+              <button type="button" id="quick-go-btn" onclick="proceedFromQuickCheck()" class="w-full py-3 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                <span>이 조건으로 바로 예약 접수하기</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 주요 공간 3종 소개 카드 섹션 -->
+      <div id="space-cards-section" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold text-blue-700 uppercase tracking-wider">SPACES &amp; RATES (VAT 포함)</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">상상우리캔버스 전체 공간 및 대관 요금 안내</h2>
+          </div>
+          <p class="text-xs text-slate-500">실제 공간 전경과 수용인원, 주간(09~18시)·조조/심야/주말 단가를 확인하고 바로 예약할 수 있습니다.</p>
+        </div>
+
+        <!-- 전체 공간 요약 표 (청록색 기준표 + 대관 요금표 통합) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-teal-600 text-white">
+                  <th class="py-3 px-4 font-bold">공간 유형</th>
+                  <th class="py-3 px-4 font-bold">공간명</th>
+                  <th class="py-3 px-4 font-bold">수용 가능인원</th>
+                  <th class="py-3 px-4 font-bold">주간 (09~18시)</th>
+                  <th class="py-3 px-4 font-bold">조조/심야/주말</th>
+                  <th class="py-3 px-4 font-bold">추천 행사 및 비고</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 text-xs">
+                <tr class="hover:bg-teal-50/40">
+                  <td class="py-2.5 px-4 font-bold text-slate-700">라운지</td>
+                  <td class="py-2.5 px-4 font-extrabold text-slate-900">라운지 (2F)</td>
+                  <td class="py-2.5 px-4 font-semibold">35인 (최대 40인)</td>
+                  <td class="py-2.5 px-4 font-bold text-emerald-700">200,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-slate-700">220,000원/h</td>
+                  <td class="py-2.5 px-4 text-slate-600">워크샵, 설명회 등 · <span class="text-rose-600 font-semibold">40인 이상 시 추가금 5만원</span></td>
+                </tr>
+                <tr class="hover:bg-teal-50/40">
+                  <td rowspan="3" class="py-2.5 px-4 font-bold text-slate-700 bg-slate-50/60 border-r border-slate-200">대강의실</td>
+                  <td class="py-2.5 px-4 font-extrabold text-slate-900">경험룸 (2F)</td>
+                  <td class="py-2.5 px-4 font-semibold">24인 (최대 30인)</td>
+                  <td class="py-2.5 px-4 font-bold text-emerald-700">109,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-slate-700">129,000원/h</td>
+                  <td class="py-2.5 px-4 text-slate-600">대형 강의 / 면접 등</td>
+                </tr>
+                <tr class="hover:bg-teal-50/40">
+                  <td class="py-2.5 px-4 font-extrabold text-slate-900">자원룸 (3F)</td>
+                  <td class="py-2.5 px-4 font-semibold">24인 (최대 30인)</td>
+                  <td class="py-2.5 px-4 font-bold text-emerald-700">99,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-slate-700">119,000원/h</td>
+                  <td class="py-2.5 px-4 text-slate-600">대형 강의</td>
+                </tr>
+                <tr class="hover:bg-teal-50/40">
+                  <td class="py-2.5 px-4 font-extrabold text-slate-900">지혜룸 (2F)</td>
+                  <td class="py-2.5 px-4 font-semibold">20인 (최대 24인)</td>
+                  <td class="py-2.5 px-4 font-bold text-emerald-700">89,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-slate-700">109,000원/h</td>
+                  <td class="py-2.5 px-4 text-slate-600">중형 강의/세미나 등</td>
+                </tr>
+                <tr class="hover:bg-teal-50/40">
+                  <td class="py-2.5 px-4 font-bold text-slate-700">회의실</td>
+                  <td class="py-2.5 px-4 font-extrabold text-slate-900">톡톡룸 (2F)</td>
+                  <td class="py-2.5 px-4 font-semibold">4~6인</td>
+                  <td class="py-2.5 px-4 font-bold text-emerald-700">30,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-rose-600">미운영</td>
+                  <td class="py-2.5 px-4 text-slate-600">회의 전용 (평일 주간 운영)</td>
+                </tr>
+                <tr class="hover:bg-teal-50/40">
+                  <td class="py-2.5 px-4 font-bold text-slate-700">상담실</td>
+                  <td class="py-2.5 px-4 font-extrabold text-slate-900">상담실 (2F)</td>
+                  <td class="py-2.5 px-4 font-semibold">2~4인</td>
+                  <td class="py-2.5 px-4 font-bold text-emerald-700">15,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-rose-600">미운영</td>
+                  <td class="py-2.5 px-4 text-slate-600">소규모 모임 / 상담 등 (평일 주간 운영)</td>
+                </tr>
+                <tr class="hover:bg-teal-50/40 bg-blue-50/30">
+                  <td class="py-2.5 px-4 font-bold text-blue-800">결합공간</td>
+                  <td class="py-2.5 px-4 font-extrabold text-blue-950">라운지 + 지혜룸 (2F)</td>
+                  <td class="py-2.5 px-4 font-bold text-blue-800">최대 80인</td>
+                  <td class="py-2.5 px-4 font-bold text-blue-700">289,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-blue-700">329,000원/h</td>
+                  <td class="py-2.5 px-4 text-slate-600">대형 강의 · 폴딩도어 개방 통합 대관</td>
+                </tr>
+                <tr class="hover:bg-teal-50/40">
+                  <td class="py-2.5 px-4 font-bold text-slate-700">루프탑</td>
+                  <td class="py-2.5 px-4 font-extrabold text-slate-900">루프탑 (3F)</td>
+                  <td class="py-2.5 px-4 font-semibold">6인 기준 (6인 이상 가능)</td>
+                  <td class="py-2.5 px-4 font-bold text-emerald-700">120,000원/h</td>
+                  <td class="py-2.5 px-4 font-semibold text-slate-700">140,000원/h</td>
+                  <td class="py-2.5 px-4 text-slate-600">야유회 · 네트워킹 등 · <span class="text-rose-600 font-semibold">6인 이상 시 150,000원 (평일주간 기준)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 8개 공간 실제 사진 카드 그리드 (JS 동적 렌더링) -->
+        <div id="space-photo-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 고객용 실시간 시간별 예약 현황표 (첫페이지 내장 - 드래그 시간 지정 & 클릭 시 상세 예약 페이지 오픈) -->
+      <div id="guest-timetable-section" class="bg-white rounded-2xl p-6 shadow-sm border-2 border-slate-200 space-y-4 transition-all duration-300">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold text-blue-700 uppercase tracking-wider">REAL-TIME AVAILABILITY · SELECT &amp; BOOK</span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">시간별 예약 가능 유무 현황표</h3>
+            <p class="text-xs text-slate-600 mt-0.5">
+              1) <strong class="text-blue-700">예약 가능</strong> 시간을 <strong>클릭(또는 드래그)</strong>하면 원하는 시간대가 <strong class="text-blue-700">파란색 체크(☑)</strong>로 지정됩니다.<br/>
+              2) 체크된 <strong class="text-blue-700">파란색 시간</strong>을 한 번 더 클릭하거나 <strong>[예약 페이지로 넘어가기]</strong> 버튼을 누르면 예약 페이지로 이동합니다.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="date" id="guest-cal-date" onchange="renderGuestTimetable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="flex flex-wrap items-center gap-3 text-xs bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200">
+              <span class="inline-flex items-center gap-1.5 text-blue-700 font-bold"><span class="w-3 h-3 rounded bg-blue-100 border border-blue-400"></span>예약 가능</span>
+              <span class="inline-flex items-center gap-1.5 text-blue-800 font-extrabold"><span class="w-3 h-3 rounded bg-blue-600"></span>선택 영역(✓)</span>
+              <span class="inline-flex items-center gap-1.5 text-purple-700 font-bold"><span class="w-3 h-3 rounded bg-purple-200 border border-purple-400"></span>내부직원 예약</span>
+              <span class="inline-flex items-center gap-1.5 text-rose-700 font-bold"><span class="w-3 h-3 rounded bg-rose-200 border border-rose-400"></span>외부·미운영 불가</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 드래그/클릭으로 지정된 시간대 실시간 안내 및 상세 예약 이동 바 -->
+        <div id="drag-selection-banner" class="hidden rounded-xl bg-blue-700 text-white px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg border border-blue-500">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+            <span class="w-6 h-6 rounded-md bg-white text-blue-700 font-extrabold flex items-center justify-center shrink-0">☑</span>
+            <div>
+              <div id="drag-selection-text" class="font-extrabold">체크된 예약 시간: 라운지 (2F) · 13:00 ~ 15:00 (2시간)</div>
+              <div class="text-[11px] text-blue-100">체크된 파란색 시간을 다시 클릭하거나 우측 버튼을 누르면 예약 페이지로 넘어갑니다.</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="clearGuestSlotSelection()" class="px-3 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-blue-100 font-semibold text-xs transition">
+              체크 해제
+            </button>
+            <button type="button" id="drag-go-booking-btn" class="px-4 py-2 rounded-lg bg-white text-blue-900 hover:bg-blue-50 font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+              <span>예약 페이지로 넘어가기</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 select-none">
+          <table class="w-full min-w-[920px] border-collapse table-fixed text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white text-[11px]">
+                <th class="w-24 py-3 px-2 text-center font-bold border-r border-slate-700">시간대</th>
+                <th class="py-3 px-2 text-center font-bold border-r border-slate-700">라운지<br/><span class="text-[10px] font-normal text-slate-300">35~40인</span></th>
+                <th class="py-3 px-2 text-center font-bold border-r border-slate-700">경험룸(2F)<br/><span class="text-[10px] font-normal text-slate-300">24~30인</span></th>
+                <th class="py-3 px-2 text-center font-bold border-r border-slate-700">자원룸(3F)<br/><span class="text-[10px] font-normal text-slate-300">24~30인</span></th>
+                <th class="py-3 px-2 text-center font-bold border-r border-slate-700">지혜룸(2F)<br/><span class="text-[10px] font-normal text-slate-300">20~24인</span></th>
+                <th class="py-3 px-2 text-center font-bold border-r border-slate-700">톡톡룸(2F)<br/><span class="text-[10px] font-normal text-slate-300">4~6인</span></th>
+                <th class="py-3 px-2 text-center font-bold border-r border-slate-700">상담실(2F)<br/><span class="text-[10px] font-normal text-slate-300">2~4인</span></th>
+                <th class="py-3 px-2 text-center font-bold border-r border-slate-700 bg-blue-950">라운지+지혜<br/><span class="text-[10px] font-normal text-blue-200">결합 80인</span></th>
+                <th class="py-3 px-2 text-center font-bold">루프탑(3F)<br/><span class="text-[10px] font-normal text-slate-300">6인 이상</span></th>
+              </tr>
+            </thead>
+            <tbody id="guest-timetable-body" class="divide-y divide-slate-200">
+              <!-- JS 동적 생성 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 대관 이용 절차 4단계 안내 -->
+      <div class="bg-slate-100 rounded-2xl p-6 border border-slate-200/80">
+        <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="list-checks" class="w-5 h-5 text-blue-600"></i>
+          <span>상상우리캔버스 공간 예약 이용 절차</span>
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <span class="inline-block px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold mb-1.5">01. 가능 유무 조회</span>
+            <p class="font-bold text-slate-900 text-sm mb-1">날짜·시간 중복 확인</p>
+            <p class="text-slate-600">원하는 날짜와 시간의 잔여 슬롯 및 예상 금액을 실시간 확인합니다.</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <span class="inline-block px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold mb-1.5">02. 온라인 예약 접수</span>
+            <p class="font-bold text-slate-900 text-sm mb-1">내·외부 구분 및 정보 입력</p>
+            <p class="text-slate-600">행사 목적, 인원, 신청자 정보를 입력하면 '승인 대기'로 슬롯이 임시 확보됩니다.</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold mb-1.5">03. 담당자 최종 승인</span>
+            <p class="font-bold text-slate-900 text-sm mb-1">운영팀 검토 후 확정</p>
+            <p class="text-slate-600">상상우리캔버스 담당자가 일정과 사용 목적을 확인 후 최종 승인 처리합니다.</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold mb-1.5">04. 공간 이용 및 정산</span>
+            <p class="font-bold text-slate-900 text-sm mb-1">현장 이용 및 비용 정산</p>
+            <p class="text-slate-600">내부는 부서별 정산, 외부는 세금계산서 또는 카드 결제로 진행됩니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- [TAB 2] 관리자 전용: 시간별 예약 현황 캘린더 & 대리/내부 예약 접수 -->
+    <!-- ===================================================================== -->
+    <section id="tab-book" class="hidden space-y-6">
+      <!-- 상단 날짜 및 공간 필터 컨트롤 바 -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="calendar-clock" class="w-5 h-5 text-blue-600"></i>
+              <span>시간별 예약 현황 확인 및 예약 접수</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              좌측 시간표에서 <strong class="text-blue-700">'예약 가능'</strong> 칸을 클릭하면 우측 신청서에 공간과 시간이 자동으로 입력됩니다.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="changeCalendarDate(-1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> 이전일
+            </button>
+            <input type="date" id="cal-date-picker" onchange="syncDateFromCalendar()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="changeCalendarDate(1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1 transition">
+              다음일 <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <button onclick="setCalendarToday()" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs border border-blue-200 transition">
+              오늘
+            </button>
+            <select id="cal-room-filter" onchange="renderCalendarTimetable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <option value="all">전체 공간 보기 (8개 공간)</option>
+              <option value="lounge">라운지 (2F)</option>
+              <option value="gyeongheom">경험룸 (2F)</option>
+              <option value="jawon">자원룸 (3F)</option>
+              <option value="jihye">지혜룸 (2F)</option>
+              <option value="toktok">톡톡룸 (2F)</option>
+              <option value="sangdam">상담실 (2F)</option>
+              <option value="combined">결합공간: 라운지+지혜룸</option>
+              <option value="rooftop">루프탑 (3F)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 상태 범례 바 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="font-bold text-slate-700">상태 범례:</span>
+            <span class="inline-flex items-center gap-1.5 text-slate-600">
+              <span class="w-3.5 h-3.5 rounded bg-slate-50 border border-slate-300"></span> 예약 가능 (클릭 시 자동 선택)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-blue-800 font-medium">
+              <span class="w-3.5 h-3.5 rounded bg-blue-100 border border-blue-400"></span> 내부 확정
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-800 font-medium">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-400"></span> 외부 확정
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-800 font-medium">
+              <span class="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-400 border-dashed"></span> 승인 대기
+            </span>
+          </div>
+          <div id="cal-daily-summary" class="font-bold text-slate-700"></div>
+        </div>
+      </div>
+
+      <!-- 2단 분할 레이아웃: 좌측 시간별 현황 타임테이블(7칸) + 우측 예약 접수 신청서(5칸) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- 좌측: 시간별 예약 현황 타임테이블 -->
+        <div class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[600px] border-collapse table-fixed">
+              <thead id="timetable-head">
+                <!-- JS 동적 헤더 -->
+              </thead>
+              <tbody id="timetable-body" class="divide-y divide-slate-200 text-xs">
+                <!-- JS로 09:00 ~ 20:00 (21:00 종료) 슬롯 동적 생성 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 우측: 공간 예약 접수 신청서 (중복 차단 + 자동 요금 계산) -->
+        <div class="xl:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 sticky top-20">
+          <div class="border-b border-slate-100 pb-3.5 mb-4 flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="file-edit" class="w-5 h-5 text-blue-600"></i>
+                <span>공간 예약 접수 신청서</span>
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">접수 후 담당자 최종 승인을 거쳐 예약이 확정됩니다.</p>
+            </div>
+          </div>
+
+          <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="space-y-4">
+            <!-- 1. 예약자 구분 토글 (내부 vs 외부) -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                1. 예약자 구분 <span class="text-rose-500">*</span>
+              </label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label id="type-card-internal" onclick="selectUserType('internal')" class="cursor-pointer rounded-xl p-3 border-2 border-blue-600 bg-blue-50/70 transition-all flex items-start gap-2">
+                  <input type="radio" name="userType" value="internal" checked class="mt-0.5 accent-blue-700" />
+                  <div>
+                    <div class="font-bold text-xs sm:text-sm text-blue-900">내부 직원</div>
+                    <p class="text-[11px] text-blue-700/80">부서 정산 · 50% 감면/무료</p>
+                  </div>
+                </label>
+
+                <label id="type-card-external" onclick="selectUserType('external')" class="cursor-pointer rounded-xl p-3 border-2 border-slate-200 hover:border-emerald-500 bg-white transition-all flex items-start gap-2">
+                  <input type="radio" name="userType" value="external" class="mt-0.5 accent-emerald-600" />
+                  <div>
+                    <div class="font-bold text-xs sm:text-sm text-slate-900">외부 고객</div>
+                    <p class="text-[11px] text-slate-500">일반 기업/단체 대관 요금</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. 공간 및 날짜 선택 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="book-room" class="block text-xs font-bold text-slate-700 mb-1">
+                  2. 대관 공간 <span class="text-rose-500">*</span>
+                </label>
+                <select id="book-room" onchange="checkConflictAndPrice()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="main">상상캔버스 메인홀 (60인)</option>
+                  <option value="seminar">세미나룸 A (25인)</option>
+                  <option value="meeting">미팅룸 B (10인)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="book-date" class="block text-xs font-bold text-slate-700 mb-1">
+                  3. 이용 날짜 <span class="text-rose-500">*</span>
+                </label>
+                <input type="date" id="book-date" onchange="syncCalendarFromForm()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+            </div>
+
+            <!-- 3. 시작 ~ 종료 시간 선택 -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="book-start" class="block text-xs font-bold text-slate-700 mb-1">
+                  4. 시작 시간 <span class="text-rose-500">*</span>
+                </label>
+                <select id="book-start" onchange="handleStartTimeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+              </div>
+
+              <div>
+                <label for="book-end" class="block text-xs font-bold text-slate-700 mb-1">
+                  5. 종료 시간 <span class="text-rose-500">*</span>
+                </label>
+                <select id="book-end" onchange="checkConflictAndPrice()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+              </div>
+            </div>
+
+            <!-- 실시간 중복 예약 검증 & 추천 시간대 버튼 박스 -->
+            <div id="conflict-alert-box" class="rounded-xl p-3.5 border transition-all"></div>
+
+            <!-- 4. 행사명 및 참석 인원 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-100">
+              <div class="sm:col-span-2">
+                <label for="book-title" class="block text-xs font-bold text-slate-700 mb-1">
+                  행사명 / 사용 목적 <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="book-title" placeholder="예: 2026 시니어 일자리 포럼" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+              <div>
+                <label for="book-headcount" class="block text-xs font-bold text-slate-700 mb-1">
+                  참석 인원 <span class="text-rose-500">*</span>
+                </label>
+                <input type="number" id="book-headcount" min="1" max="60" value="15" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+            </div>
+
+            <!-- 5. 신청자 정보 (소속/성명/연락처/이메일) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="book-org" id="label-book-org" class="block text-xs font-bold text-slate-700 mb-1">
+                  소속 부서 / 입주사명 <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="book-org" placeholder="예: 사업개발1팀" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+              <div>
+                <label for="book-name" class="block text-xs font-bold text-slate-700 mb-1">
+                  신청자 성명 <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="book-name" placeholder="예: 김상상 매니저" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+              <div>
+                <label for="book-phone" class="block text-xs font-bold text-slate-700 mb-1">
+                  연락처 <span class="text-rose-500">*</span>
+                </label>
+                <input type="tel" id="book-phone" placeholder="010-1234-5678" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+              <div>
+                <label for="book-email" class="block text-xs font-bold text-slate-700 mb-1">
+                  이메일 (승인 결과 안내) <span class="text-rose-500">*</span>
+                </label>
+                <input type="email" id="book-email" placeholder="example@sangsang.or.kr" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+            </div>
+
+            <!-- 외부 고객 결제 수단 선택 -->
+            <div id="external-payment-box" class="hidden p-3 rounded-xl bg-emerald-50/80 border border-emerald-200">
+              <label class="block text-[11px] font-bold text-emerald-900 mb-1.5">외부 대관 결제 수단 선택</label>
+              <div class="flex flex-wrap gap-3 text-xs font-medium text-emerald-900">
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="payMethod" value="세금계산서 발행" checked class="accent-emerald-700" />
+                  <span>세금계산서 발행</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="payMethod" value="법인/신용카드 결제" class="accent-emerald-700" />
+                  <span>법인/신용카드</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="payMethod" value="계좌이체" class="accent-emerald-700" />
+                  <span>계좌이체</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 실시간 예상 정산 금액 요약 박스 -->
+            <div class="rounded-xl bg-slate-900 text-white p-4 space-y-1.5">
+              <div class="flex items-center justify-between text-xs text-slate-300">
+                <span id="est-datetime">공간 및 시간 선택</span>
+                <span id="est-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/30 text-blue-200">내부 정산</span>
+              </div>
+              <div class="flex items-baseline justify-between pt-1 border-t border-slate-700/80">
+                <span class="text-xs text-slate-400" id="est-discount-desc">내부 부서 정산 (50% 감면)</span>
+                <div class="text-lg font-extrabold text-emerald-400">
+                  <span id="est-total-amount">0</span>원
+                </div>
+              </div>
+            </div>
+
+            <!-- 제출 버튼 -->
+            <button type="submit" id="btn-submit-booking" class="w-full py-3.5 px-5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span id="btn-submit-text">예약 접수 신청하기 (승인 대기 등록)</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- [TAB 3] 예약 담당자 최종 승인 & 내/외부 비용 분리 정산 대시보드 -->
+    <!-- ===================================================================== -->
+    <section id="tab-admin" class="hidden space-y-6">
+      <!-- 상단 KPI 요약 카드 (전체 현황 + 내부/외부 사용 금액 분리 집계) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 카드 1: 전체 통합 사용 금액 -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-400">전체 확정 사용 금액 (합계)</span>
+            <div class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-amber-400">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white" id="kpi-total-amount">0원</div>
+          <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="kpi-approved-count">최종 승인 완료 0건 기준</span>
+          </p>
+        </div>
+
+        <!-- 카드 2: 내부 직원 정산 금액 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-blue-800">내부 직원 사용(정산) 금액</span>
+            <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+              <i data-lucide="building" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-blue-700" id="kpi-internal-amount">0원</div>
+          <p class="text-xs text-slate-500 mt-2" id="kpi-internal-sub">확정 0건 · 전체 비중 0%</p>
+        </div>
+
+        <!-- 카드 3: 외부 고객 매출 금액 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-emerald-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-emerald-800">외부 고객 사용(대관매출) 금액</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
+              <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-700" id="kpi-external-amount">0원</div>
+          <p class="text-xs text-slate-500 mt-2" id="kpi-external-sub">확정 0건 · 전체 비중 0%</p>
+        </div>
+
+        <!-- 카드 4: 담당자 승인 대기 현황 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-amber-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-amber-800">담당자 최종 승인 대기</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
+              <i data-lucide="hourglass" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-amber-600" id="kpi-pending-count">0건</div>
+          <p class="text-xs text-slate-500 mt-2" id="kpi-pending-amount">승인 대기 예정액: 0원</p>
+        </div>
+      </div>
+
+      <!-- 내부 vs 외부 비용 점유율 시각 비교 바 + 공간별 매출 분포 -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="bar-chart-2" class="w-5 h-5 text-blue-600"></i>
+            <span>내부 정산 vs 외부 대관 매출 구성 비율 (승인 확정 기준)</span>
+          </h3>
+          <span class="text-xs text-slate-500">승인 처리 시 실시간으로 자동 재계산됩니다</span>
+        </div>
+
+        <!-- 비율 프로그레스 바 -->
+        <div class="w-full h-7 bg-slate-100 rounded-xl overflow-hidden flex p-1 border border-slate-200">
+          <div id="bar-internal" style="width: 50%" class="bg-blue-600 h-full rounded-l-lg transition-all duration-500 flex items-center justify-center text-[11px] font-bold text-white truncate px-2">
+            내부 50%
+          </div>
+          <div id="bar-external" style="width: 50%" class="bg-emerald-600 h-full rounded-r-lg transition-all duration-500 flex items-center justify-center text-[11px] font-bold text-white truncate px-2">
+            외부 50%
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5 pt-4 border-t border-slate-100 text-xs" id="room-breakdown-cards">
+          <!-- 공간별 집계 카드 JS 동적 생성 -->
+        </div>
+      </div>
+
+      <!-- [관리자용] 시간별 예약 가능 유무 현황표 (접기/펼치기 지원) -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border-2 border-blue-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="calendar-clock" class="w-5 h-5 text-blue-600"></i>
+              <span>시간별 예약 가능 유무 현황표 (관리자 실시간 조회)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              예약된 칸 클릭 시 상세 내역·승인 처리를, <strong class="text-blue-700">예약 가능</strong> 칸 클릭 시 즉시 대리 예약 접수 화면으로 이동합니다.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="date" id="admin-cal-date" onchange="renderAdminTimetable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="toggleAdminSection('admin-timetable-collapse', 'btn-toggle-admin-timetable')" id="btn-toggle-admin-timetable" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition border border-slate-300">
+              <span>접기</span>
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="admin-timetable-collapse" class="mt-4 space-y-3">
+          <div class="flex flex-wrap items-center gap-3 text-xs bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200">
+            <span class="font-bold text-slate-700">상태 구분:</span>
+            <span class="inline-flex items-center gap-1.5 text-blue-700 font-bold"><span class="w-3 h-3 rounded bg-blue-100 border border-blue-400"></span>예약 가능 (클릭 시 접수)</span>
+            <span class="inline-flex items-center gap-1.5 text-purple-800 font-bold"><span class="w-3 h-3 rounded bg-purple-200 border border-purple-400"></span>내부직원 예약</span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-800 font-bold"><span class="w-3 h-3 rounded bg-emerald-200 border border-emerald-400"></span>외부고객 예약</span>
+            <span class="inline-flex items-center gap-1.5 text-amber-800 font-bold"><span class="w-3 h-3 rounded bg-amber-200 border border-amber-400"></span>승인 대기</span>
+            <span class="inline-flex items-center gap-1.5 text-rose-700 font-bold"><span class="w-3 h-3 rounded bg-rose-200 border border-rose-400"></span>미운영 불가</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full min-w-[920px] border-collapse table-fixed text-xs">
+              <thead>
+                <tr class="bg-slate-900 text-white text-[11px]">
+                  <th class="w-24 py-3 px-2 text-center font-bold border-r border-slate-700">시간대</th>
+                  <th class="py-3 px-2 text-center font-bold border-r border-slate-700">라운지<br/><span class="text-[10px] font-normal text-slate-300">35~40인</span></th>
+                  <th class="py-3 px-2 text-center font-bold border-r border-slate-700">경험룸(2F)<br/><span class="text-[10px] font-normal text-slate-300">24~30인</span></th>
+                  <th class="py-3 px-2 text-center font-bold border-r border-slate-700">자원룸(3F)<br/><span class="text-[10px] font-normal text-slate-300">24~30인</span></th>
+                  <th class="py-3 px-2 text-center font-bold border-r border-slate-700">지혜룸(2F)<br/><span class="text-[10px] font-normal text-slate-300">20~24인</span></th>
+                  <th class="py-3 px-2 text-center font-bold border-r border-slate-700">톡톡룸(2F)<br/><span class="text-[10px] font-normal text-slate-300">4~6인</span></th>
+                  <th class="py-3 px-2 text-center font-bold border-r border-slate-700">상담실(2F)<br/><span class="text-[10px] font-normal text-slate-300">2~4인</span></th>
+                  <th class="py-3 px-2 text-center font-bold border-r border-slate-700 bg-blue-950">라운지+지혜<br/><span class="text-[10px] font-normal text-blue-200">결합 80인</span></th>
+                  <th class="py-3 px-2 text-center font-bold">루프탑(3F)<br/><span class="text-[10px] font-normal text-slate-300">6인 이상</span></th>
+                </tr>
+              </thead>
+              <tbody id="admin-timetable-body" class="divide-y divide-slate-200">
+                <!-- JS 동적 생성 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 담당자 최종 승인 대기열 섹션 (접기/펼치기 지원) -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border-2 border-amber-300/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-amber-600"></i>
+              <span>예약 담당자 최종 승인 대기열</span>
+              <span id="queue-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">2건 대기중</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">신청된 예약의 일정·목적·비용을 검토 후 [최종 승인] 또는 [반려]를 처리하세요.</p>
+          </div>
+          <button type="button" onclick="toggleAdminSection('admin-queue-collapse', 'btn-toggle-admin-queue')" id="btn-toggle-admin-queue" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1 transition border border-amber-300">
+            <span>접기</span>
+            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div id="admin-queue-collapse" class="mt-4">
+          <div id="pending-queue-container" class="space-y-3">
+            <!-- 승인 대기 목록 JS 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 전체 예약 현황 및 정산 내역 상세 테이블 (접기/펼치기 지원) -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="list-filter" class="w-5 h-5 text-blue-600"></i>
+              <span>전체 예약 및 내·외부 정산 내역 상세</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">구분(내부/외부) 및 승인 상태별로 필터링하여 정산 금액을 확인할 수 있습니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-user-type" onchange="renderAdminDashboard()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <option value="all">구분: 전체 (내부+외부)</option>
+              <option value="internal">내부 직원 전용</option>
+              <option value="external">외부 고객 전용</option>
+            </select>
+            <select id="filter-status" onchange="renderAdminDashboard()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <option value="all">상태: 전체 상태</option>
+              <option value="approved">예약 확정</option>
+              <option value="pending">승인 대기</option>
+              <option value="rejected">반려됨</option>
+            </select>
+            <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>정산 내역 CSV 다운로드</span>
+            </button>
+            <button type="button" onclick="toggleAdminSection('admin-detail-table-collapse', 'btn-toggle-admin-detail')" id="btn-toggle-admin-detail" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition border border-slate-300">
+              <span>접기</span>
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="admin-detail-table-collapse" class="mt-5">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-y border-slate-200 text-slate-600 text-xs">
+                  <th class="py-3 px-3 font-bold">예약번호</th>
+                  <th class="py-3 px-3 font-bold">구분</th>
+                  <th class="py-3 px-3 font-bold">공간명</th>
+                  <th class="py-3 px-3 font-bold">이용 일시</th>
+                  <th class="py-3 px-3 font-bold">행사명 / 목적</th>
+                  <th class="py-3 px-3 font-bold">신청자 (소속)</th>
+                  <th class="py-3 px-3 font-bold text-right">이용 금액</th>
+                  <th class="py-3 px-3 font-bold text-center">승인 상태</th>
+                  <th class="py-3 px-3 font-bold text-center">처리 / 상세</th>
+                </tr>
+              </thead>
+              <tbody id="all-reservations-tbody" class="divide-y divide-slate-100">
+                <!-- JS 동적 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 월별 매출 총액 요약 섹션 -->
+        <div class="mt-6 pt-5 border-t-2 border-slate-200 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="calendar-range" class="w-4 h-4 text-emerald-600"></i>
+              <span>월별 매출 총액 집계 (승인 확정 기준)</span>
+            </h4>
+            <span class="text-[11px] text-slate-500">* 신규 예약 승인 시 해당 월 매출 총액에 실시간 합산됩니다.</span>
+          </div>
+          <div id="monthly-revenue-summary" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- [TAB 4] 전체 시스템 아키텍처 & 업무 프로세스 구성도 -->
+    <!-- ===================================================================== -->
+    <section id="tab-arch" class="hidden space-y-6">
+      <!-- 상단 요약 배너 -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-3xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
+            <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+            <span>END-TO-END RESERVATION ARCHITECTURE</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            상상우리캔버스 공간 예약 및 정산 통합 구성도
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+            고객 첫페이지의 <strong>실시간 예약 가능 유무 조회</strong>부터 <strong>내·외부 구분 예약 접수</strong>, <strong>시간 교차 중복 차단 엔진</strong>, <strong>담당자 최종 승인</strong> 및 <strong>내·외부 비용 분리 정산</strong>까지 하나로 연결된 시스템 구조입니다.
+          </p>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
+          <button onclick="switchTab('home')" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span>예약 접수 첫페이지로</span>
+          </button>
+          <button onclick="switchTab('admin')" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm border border-slate-300 flex items-center justify-center gap-2 transition">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>관리자 승인 · 정산</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4단계 핵심 프로세스 아키텍처 다이어그램 -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="git-merge" class="w-5 h-5 text-blue-600"></i>
+            <!-- 2. 공간 및 날짜 선택 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="book-room" class="block text-xs font-bold text-slate-700 mb-1">
+                  2. 대관 공간 <span class="text-rose-500">*</span>
+                </label>
+                <select id="book-room" onchange="checkConflictAndPrice()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="lounge">라운지 (35~40인)</option>
+                  <option value="gyeongheom">경험룸 2F (24~30인)</option>
+                  <option value="jawon">자원룸 3F (24~30인)</option>
+                  <option value="jihye">지혜룸 2F (20~24인)</option>
+                  <option value="toktok">톡톡룸 2F (4~6인)</option>
+                  <option value="sangdam">상담실 2F (2~4인)</option>
+                  <option value="combined">결합공간: 라운지+지혜룸 2F (80인)</option>
+                  <option value="rooftop">루프탑 3F (6인 이상)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="book-date" class="block text-xs font-bold text-slate-700 mb-1">
+                  3. 이용 날짜 <span class="text-rose-500">*</span>
+                </label>
+                <input type="date" id="book-date" onchange="syncCalendarFromForm()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-blue-700">
+              <span>첫페이지 이동</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <!-- STEP 2 -->
+          <div onclick="switchTab('book')" class="cursor-pointer group bg-slate-50 hover:bg-rose-50/40 rounded-2xl p-5 border-2 border-slate-200 hover:border-rose-500 transition-all flex flex-col justify-between">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-100">
+              <div class="sm:col-span-2">
+                <label for="book-title" class="block text-xs font-bold text-slate-700 mb-1">
+                  행사명 / 사용 목적 <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="book-title" placeholder="예: 2026 시니어 일자리 포럼" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+              <div>
+                <label for="book-headcount" class="block text-xs font-bold text-slate-700 mb-1">
+                  참석 인원 <span class="text-rose-500">*</span>
+                </label>
+                <input type="number" id="book-headcount" oninput="checkConflictAndPrice()" min="1" max="80" value="15" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-rose-700">
+              <span>시간표 &amp; 접수 화면</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div onclick="switchTab('admin')" class="cursor-pointer group bg-slate-50 hover:bg-amber-50/50 rounded-2xl p-5 border-2 border-slate-200 hover:border-amber-500 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">STEP 03</span>
+                <i data-lucide="user-check" class="w-5 h-5 text-amber-600 group-hover:scale-110 transition-transform"></i>
+              </div>
+              <h4 class="font-bold text-base text-slate-900 mb-2">예약 담당자 최종 승인</h4>
+              <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                접수 직후 '승인 대기'로 슬롯이 잠기며, 담당자 최종 승인 시 타임테이블에 '확정'으로 전환됩니다.
+              </p>
+              <div class="p-2.5 rounded-xl bg-white border border-amber-200 text-xs">
+                <div class="font-bold text-amber-800">승인 / 반려 즉시 반영</div>
+                <p class="text-slate-500 mt-0.5">반려 시 해당 시간대 잠금이 즉시 해제</p>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-amber-700">
+              <span>승인 대기열 관리</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <!-- STEP 4 -->
+          <div onclick="switchTab('admin')" class="cursor-pointer group bg-slate-50 hover:bg-emerald-50/50 rounded-2xl p-5 border-2 border-slate-200 hover:border-emerald-600 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">STEP 04</span>
+                <i data-lucide="pie-chart" class="w-5 h-5 text-emerald-700 group-hover:scale-110 transition-transform"></i>
+              </div>
+              <h4 class="font-bold text-base text-slate-900 mb-2">내·외부 비용 분리 정산</h4>
+              <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                최종 승인된 예약을 기준으로 총 사용 금액, 내부 직원 정산액, 외부 고객 매출액을 분리 집계합니다.
+              </p>
+              <div class="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs">
+                <div class="font-bold text-emerald-800">회계 리포트 CSV 출력</div>
+                <p class="text-slate-500 mt-0.5">필터링 및 엑셀 호환 CSV 내보내기 지원</p>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-emerald-700">
+              <span>정산 대시보드 이동</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 공간별 운영 스펙 및 상태 전이 명세 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="building-2" class="w-5 h-5 text-blue-600"></i>
+            <span>상상우리캔버스 운영 공간 및 시간대별 대관 요금 정책 (VAT 포함)</span>
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-y border-slate-200 text-slate-600 uppercase">
+                  <th class="py-3 px-3 font-bold">구분</th>
+                  <th class="py-3 px-3 font-bold">공간명</th>
+                  <th class="py-3 px-3 font-bold">인원(강의식)</th>
+                  <th class="py-3 px-3 font-bold">주간 (09~18시)</th>
+                  <th class="py-3 px-3 font-bold">조조/심야/주말</th>
+                  <th class="py-3 px-3 font-bold">비고 / 특이사항</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3 font-semibold text-slate-500">라운지</td>
+                  <td class="py-3 px-3 font-bold text-slate-900">라운지 (2F)</td>
+                  <td class="py-3 px-3 text-slate-600">35인 (최대 40인)</td>
+                  <td class="py-3 px-3 font-semibold text-emerald-700">200,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-slate-700">220,000원/h</td>
+                  <td class="py-3 px-3 text-rose-600">40인 이상 시 추가금 5만원</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3 font-semibold text-slate-500">대강의실</td>
+                  <td class="py-3 px-3 font-bold text-slate-900">경험룸 (2F)</td>
+                  <td class="py-3 px-3 text-slate-600">24인 (최대 30인)</td>
+                  <td class="py-3 px-3 font-semibold text-emerald-700">109,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-slate-700">129,000원/h</td>
+                  <td class="py-3 px-3 text-slate-500">대형 강의 / 면접 등</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3 font-semibold text-slate-500">대강의실</td>
+                  <td class="py-3 px-3 font-bold text-slate-900">자원룸 (3F)</td>
+                  <td class="py-3 px-3 text-slate-600">24인 (최대 30인)</td>
+                  <td class="py-3 px-3 font-semibold text-emerald-700">99,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-slate-700">119,000원/h</td>
+                  <td class="py-3 px-3 text-slate-500">대형 강의</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3 font-semibold text-slate-500">대강의실</td>
+                  <td class="py-3 px-3 font-bold text-slate-900">지혜룸 (2F)</td>
+                  <td class="py-3 px-3 text-slate-600">20인 (최대 24인)</td>
+                  <td class="py-3 px-3 font-semibold text-emerald-700">89,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-slate-700">109,000원/h</td>
+                  <td class="py-3 px-3 text-slate-500">중형 강의 / 세미나 등</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3 font-semibold text-slate-500">회의실</td>
+                  <td class="py-3 px-3 font-bold text-slate-900">톡톡룸 (2F)</td>
+                  <td class="py-3 px-3 text-slate-600">4~6인</td>
+                  <td class="py-3 px-3 font-semibold text-emerald-700">30,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-rose-600">미운영</td>
+                  <td class="py-3 px-3 text-slate-500">회의 전용 (평일 주간)</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3 font-semibold text-slate-500">상담실</td>
+                  <td class="py-3 px-3 font-bold text-slate-900">상담실 (2F)</td>
+                  <td class="py-3 px-3 text-slate-600">2~4인</td>
+                  <td class="py-3 px-3 font-semibold text-emerald-700">15,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-rose-600">미운영</td>
+                  <td class="py-3 px-3 text-slate-500">소규모 모임 / 상담 등</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80 bg-blue-50/40">
+                  <td class="py-3 px-3 font-semibold text-blue-700">결합공간</td>
+                  <td class="py-3 px-3 font-bold text-blue-950">라운지 + 지혜룸 (2F)</td>
+                  <td class="py-3 px-3 text-blue-800 font-semibold">최대 80인</td>
+                  <td class="py-3 px-3 font-semibold text-blue-700">289,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-blue-700">329,000원/h</td>
+                  <td class="py-3 px-3 text-blue-700">라운지·지혜룸 동시 점유 차단</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3 font-semibold text-slate-500">루프탑</td>
+                  <td class="py-3 px-3 font-bold text-slate-900">루프탑 (3F)</td>
+                  <td class="py-3 px-3 text-slate-600">6인 이상</td>
+                  <td class="py-3 px-3 font-semibold text-emerald-700">120,000원/h</td>
+                  <td class="py-3 px-3 font-semibold text-slate-700">140,000원/h</td>
+                  <td class="py-3 px-3 text-rose-600">6인 이상 시 150,000원 (평일주간)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-3">* 내부 직원의 경우 부서 정산 정책(50% 감면, 톡톡룸/상담실 무상 지원)이 자동 적용됩니다.</p>
+        </div>
+        </div>
+
+        <div class="bg-slate-900 text-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+              <i data-lucide="database" class="w-5 h-5 text-emerald-400"></i>
+              <span>예약 상태 전이 (State Machine)</span>
+            </h3>
+            <div class="space-y-3 text-xs">
+              <div class="p-3 rounded-xl bg-slate-800/90 border border-amber-500/40">
+                <div class="flex items-center justify-between font-bold text-amber-400 mb-1">
+                  <span>1. 승인 대기 (PENDING)</span>
+                  <span class="px-2 py-0.5 rounded bg-amber-500/20 text-[10px]">점유 잠금 ON</span>
+                </div>
+                <p class="text-slate-300">신청 직후 상태. 타인의 중복 예약을 즉시 차단하며 관리자 대기열에 노출됩니다.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-800/90 border border-emerald-500/40">
+                <div class="flex items-center justify-between font-bold text-emerald-400 mb-1">
+                  <span>2. 예약 확정 (APPROVED)</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-[10px]">정산 집계 ON</span>
+                </div>
+                <p class="text-slate-300">담당자 승인 완료. 타임테이블 확정 표시 및 내/외부 사용 금액에 합산됩니다.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-800/90 border border-rose-500/40">
+                <div class="flex items-center justify-between font-bold text-rose-400 mb-1">
+                  <span>3. 반려 / 취소 (REJECTED)</span>
+                  <span class="px-2 py-0.5 rounded bg-rose-500/20 text-[10px]">점유 해제 OFF</span>
+                </div>
+                <p class="text-slate-300">담당자 반려 시 시간대 잠금이 즉시 해제되어 타인이 예약할 수 있습니다.</p>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>운영 시간: 09:00 ~ 21:00</span>
+            <span class="text-emerald-400 font-semibold">1시간 단위 예약</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 예약 상세 정보 모달 -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span id="modal-type-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">내부 직원</span>
+          <span id="modal-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">예약 확정</span>
+        </div>
+        <button onclick="closeDetailModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div>
+        <p class="text-xs text-slate-400 font-mono" id="modal-id">RES-20261211-01</p>
+        <h3 class="text-lg font-bold text-slate-900 mt-0.5" id="modal-title">행사명</h3>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-4 space-y-2.5 text-xs border border-slate-200/80">
+        <div class="flex justify-between">
+          <span class="text-slate-500">대관 공간</span>
+          <span class="font-bold text-slate-900" id="modal-room">상상캔버스 메인홀</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">예약 일시</span>
+          <span class="font-bold text-slate-900" id="modal-datetime">2026-12-11 10:00 ~ 12:00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">참석 인원</span>
+          <span class="font-semibold text-slate-800" id="modal-headcount">20명</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">신청자 / 소속</span>
+          <span class="font-semibold text-slate-800" id="modal-applicant">홍길동 (기획팀)</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">연락처 / 이메일</span>
+          <span class="font-medium text-slate-800" id="modal-contact">010-0000-0000</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">정산 / 결제 방식</span>
+          <span class="font-medium text-slate-800" id="modal-pay">내부 부서 코드 정산</span>
+        </div>
+        <div class="flex justify-between pt-2 border-t border-slate-200">
+          <span class="text-slate-600 font-bold">청구(정산) 금액</span>
+          <span class="font-extrabold text-sm text-blue-700" id="modal-cost">100,000원</span>
+        </div>
+      </div>
+
+      <div id="modal-actions" class="flex items-center justify-end gap-2 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- 고객용 간편 예약 접수 모달 (첫페이지에서 바로 신청 가능) -->
+  <div id="guest-booking-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] font-bold text-blue-700">SANGSANG WOORI CANVAS</span>
+          <h3 class="text-lg font-extrabold text-slate-900">공간 예약 접수 신청</h3>
+        </div>
+        <button onclick="closeGuestBookingModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitGuestModalBooking(event)" class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl font-bold">
+          <button type="button" id="gm-type-internal" onclick="setGuestModalType('internal')" class="py-2 rounded-lg bg-white text-blue-700 shadow-xs transition">내부 직원 (감면/무료)</button>
+          <button type="button" id="gm-type-external" onclick="setGuestModalType('external')" class="py-2 rounded-lg text-slate-600 transition">외부 고객 (일반 대관)</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">대관 공간</label>
+            <select id="gm-room" onchange="evaluateGuestModal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-slate-900">
+              <option value="lounge">라운지 (35~40인)</option>
+              <option value="gyeongheom">경험룸 2F (24~30인)</option>
+              <option value="jawon">자원룸 3F (24~30인)</option>
+              <option value="jihye">지혜룸 2F (20~24인)</option>
+              <option value="toktok">톡톡룸 2F (4~6인)</option>
+              <option value="sangdam">상담실 2F (2~4인)</option>
+              <option value="combined">결합공간: 라운지+지혜룸 2F (80인)</option>
+              <option value="rooftop">루프탑 3F (6인 이상)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">이용 날짜</label>
+            <input type="date" id="gm-date" onchange="evaluateGuestModal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-slate-900" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">시작 시간</label>
+            <select id="gm-start" onchange="handleGuestModalStartChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-slate-900"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">종료 시간</label>
+            <select id="gm-end" onchange="evaluateGuestModal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold text-slate-900"></select>
+          </div>
+        </div>
+
+        <div id="gm-status-box" class="rounded-xl p-3 border text-xs"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">행사명 / 사용 목적 *</label>
+            <input type="text" id="gm-title" placeholder="예: 팀 정기 워크숍" class="w-full rounded-xl border border-slate-300 px-3 py-2" required />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">참석 인원 *</label>
+            <input type="number" id="gm-headcount" oninput="evaluateGuestModal()" min="1" max="80" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label id="gm-org-label" class="block font-bold text-slate-700 mb-1">소속 부서 / 입주사명 *</label>
+            <input type="text" id="gm-org" placeholder="예: 사업개발1팀" class="w-full rounded-xl border border-slate-300 px-3 py-2" required />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">신청자 성명 *</label>
+            <input type="text" id="gm-name" placeholder="예: 홍길동" class="w-full rounded-xl border border-slate-300 px-3 py-2" required />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">연락처 *</label>
+            <input type="tel" id="gm-phone" placeholder="010-1234-5678" class="w-full rounded-xl border border-slate-300 px-3 py-2" required />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">이메일 *</label>
+            <input type="email" id="gm-email" placeholder="example@sangsang.or.kr" class="w-full rounded-xl border border-slate-300 px-3 py-2" required />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeGuestBookingModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">취소</button>
+          <button type="submit" id="gm-submit-btn" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold shadow-sm">예약 접수 신청하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 관리자 인증 로그인 모달 -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-slate-900">공간 운영 관리자 인증</h3>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        <strong>2~4번 메뉴(시간별 관리 · 승인/정산 · 시스템 구성도)</strong>는 인가된 공간 운영 담당자만 열람할 수 있습니다.
+      </p>
+      <form onsubmit="handleAdminLoginSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">관리자 비밀번호</label>
+          <input type="password" id="admin-password-input" value="admin1234" placeholder="비밀번호 입력 (기본: admin1234)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+          <p class="text-[11px] text-slate-400 mt-1">* 데모 비밀번호 <code class="bg-slate-100 px-1 rounded text-slate-700">admin1234</code>가 자동 입력되어 있습니다.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">닫기</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold shadow-sm">관리자 모드 전환</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-700">상상우리캔버스 (Sangsang Woori Canvas)</strong> · 공간 예약 및 통합 정산 관리 시스템 프로토타입
+      </div>
+      <div>
+        실시간 중복 차단 · 담당자 승인 워크플로우 · 내/외부 비용 분리 집계 지원
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 애플리케이션 로직 (JavaScript) -->
+  <!-- ===================================================================== -->
+  <script>
+    // 1. 기준 날짜 설정 (2026년 12월 11일 - 금요일)
+    const TODAY_STR = '2026-12-11';
+
+    // 2. 공간 마스터 데이터 (실제 상상캔버스 수용인원 & 요금표 반영)
+    const ROOM_KEYS = ['lounge', 'gyeongheom', 'jawon', 'jihye', 'toktok', 'sangdam', 'combined', 'rooftop'];
+
+    const ROOMS = {
+      lounge: {
+        id: 'lounge',
+        category: '라운지',
+        name: '라운지 (2F)',
+        capacityLabel: '35인 (최대 40인)',
+        maxCapacity: 40,
+        recommend: '워크샵, 설명회 등',
+        dayRate: 200000,
+        offPeakRate: 220000,
+        allowOffPeak: true,
+        note: '40인 이상 시 추가금 5만원',
+        imgUrl: '라운지 공간.png',
+        fallbackBg: 'from-teal-800 to-slate-900'
+      },
+      gyeongheom: {
+        id: 'gyeongheom',
+        category: '대강의실',
+        name: '경험룸 (2F)',
+        capacityLabel: '24인 (최대 30인)',
+        maxCapacity: 30,
+        recommend: '대형 강의 / 면접 등',
+        dayRate: 109000,
+        offPeakRate: 129000,
+        allowOffPeak: true,
+        note: '대형 강의 및 면접장',
+        imgUrl: '경험.png',
+        fallbackBg: 'from-blue-800 to-slate-900'
+      },
+      jawon: {
+        id: 'jawon',
+        category: '대강의실',
+        name: '자원룸 (3F)',
+        capacityLabel: '24인 (최대 30인)',
+        maxCapacity: 30,
+        recommend: '대형 강의',
+        dayRate: 99000,
+        offPeakRate: 119000,
+        allowOffPeak: true,
+        note: '3층 독립 대형 강의실',
+        imgUrl: '경험.png',
+        fallbackBg: 'from-indigo-800 to-slate-900'
+      },
+      jihye: {
+        id: 'jihye',
+        category: '대강의실',
+        name: '지혜룸 (2F)',
+        capacityLabel: '20인 (최대 24인)',
+        maxCapacity: 24,
+        recommend: '중형 강의/세미나 등',
+        dayRate: 89000,
+        offPeakRate: 109000,
+        allowOffPeak: true,
+        note: '폴딩도어 개방 시 라운지 결합 가능',
+        imgUrl: '지혜.png',
+        fallbackBg: 'from-cyan-800 to-slate-900'
+      },
+      toktok: {
+        id: 'toktok',
+        category: '회의실',
+        name: '톡톡룸 (2F)',
+        capacityLabel: '4~6인',
+        maxCapacity: 6,
+        recommend: '회의 전용',
+        dayRate: 30000,
+        offPeakRate: null,
+        allowOffPeak: false,
+        note: '조조/심야/주말 미운영',
+        imgUrl: '상담실.png',
+        fallbackBg: 'from-emerald-800 to-slate-900'
+      },
+      sangdam: {
+        id: 'sangdam',
+        category: '상담실',
+        name: '상담실 (2F)',
+        capacityLabel: '2~4인',
+        maxCapacity: 4,
+        recommend: '소규모 모임 / 상담 등',
+        dayRate: 15000,
+        offPeakRate: null,
+        allowOffPeak: false,
+        note: '조조/심야/주말 미운영',
+        imgUrl: '상담실.png',
+        fallbackBg: 'from-teal-700 to-emerald-900'
+      },
+      combined: {
+        id: 'combined',
+        category: '결합공간',
+        name: '라운지 + 지혜룸 (2F)',
+        capacityLabel: '최대 80인',
+        maxCapacity: 80,
+        recommend: '대형 강의 · 통합 포럼',
+        dayRate: 289000,
+        offPeakRate: 329000,
+        allowOffPeak: true,
+        note: '라운지 및 지혜룸 동시 점유',
+        imgUrl: '라운지와 지혜 사용시 라운지에서 보이는사진.png',
+        fallbackBg: 'from-blue-900 to-indigo-950'
+      },
+      rooftop: {
+        id: 'rooftop',
+        category: '루프탑',
+        name: '루프탑 (3F)',
+        capacityLabel: '6인 이상',
+        maxCapacity: 40,
+        recommend: '야유회 · 네트워킹 등',
+        dayRate: 120000,
+        offPeakRate: 140000,
+        allowOffPeak: true,
+        note: '6인 이상 시 150,000원/h (평일주간 기준)',
+        imgUrl: '루프탑.JPG',
+        fallbackBg: 'from-amber-800 to-slate-900'
+      }
+    };
+
+    // 시간대·요일·인원을 반영한 정확한 대관 요금 계산 함수
+    function calculateReservationCost(roomId, dateStr, startHour, endHour, headcount, userType) {
+      const room = ROOMS[roomId] || ROOMS['lounge'];
+      const dt = new Date(dateStr || TODAY_STR);
+      const dayOfWeek = dt.getDay(); // 0: 일, 6: 토
+      const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+
+      // 미운영 시간대 검증 (톡톡룸, 상담실은 주말 및 18시 이후 미운영)
+      if (!room.allowOffPeak && (isWeekend || endHour > 18)) {
+        return { valid: false, reason: `${room.name}은(는) 조조/심야(18시 이후)/주말 미운영 공간입니다.` };
+      }
+
+      let totalExternal = 0;
+      for (let h = startHour; h < endHour; h++) {
+        const isOffPeakHour = isWeekend || h < 9 || h >= 18;
+        let hourly = isOffPeakHour ? room.offPeakRate : room.dayRate;
+
+        // 루프탑 6인 이상 평일 주간 150,000원/h 정책 반영
+        if (roomId === 'rooftop' && !isOffPeakHour && headcount >= 6) {
+          hourly = 150000;
+        }
+        totalExternal += hourly;
+      }
+
+      // 라운지 40인 이상 시 추가금 5만원
+      let extraFee = 0;
+      if (roomId === 'lounge' && headcount >= 40) {
+        extraFee = 50000;
+        totalExternal += extraFee;
+      }
+
+      // 내부 직원 정책: 소규모 회의/상담실(톡톡룸, 상담실) 무상 지원, 그 외 공간 50% 부서 정산 감면
+      let finalCost = totalExternal;
+      let policyDesc = '외부 일반 대관 (VAT 포함)';
+      if (userType === 'internal') {
+        if (roomId === 'toktok' || roomId === 'sangdam') {
+          finalCost = 0;
+          policyDesc = '내부 직원 무상 지원 (0원)';
+        } else {
+          finalCost = Math.round(totalExternal * 0.5);
+          policyDesc = '내부 부서 정산 (50% 감면)';
+        }
+      } else if (extraFee > 0) {
+        policyDesc = '외부 대관 (40인 이상 +5만원 포함)';
+      }
+
+      return { valid: true, cost: finalCost, externalCost: totalExternal, policyDesc };
+    }
+
+    // 공간별 사진 카드 렌더링 (첫페이지)
+    function renderSpacePhotoCards() {
+      const container = document.getElementById('space-photo-cards');
+      if (!container) return;
+      container.innerHTML = ROOM_KEYS.map(key => {
+        const rm = ROOMS[key];
+        const offPeakText = rm.allowOffPeak ? `${rm.offPeakRate.toLocaleString()}원/h` : '미운영';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between group">
+            <div>
+              <div class="relative h-40 bg-gradient-to-br ${rm.fallbackBg} overflow-hidden">
+                <img src="${rm.imgUrl}" alt="${rm.name}" onerror="this.style.display='none'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent"></div>
+                <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full bg-teal-500/90 text-white text-[10px] font-bold">${rm.category}</span>
+                </div>
+                <div class="absolute top-3 right-3">
+                  <span class="px-2 py-0.5 rounded-full bg-black/50 text-white text-[10px] font-semibold backdrop-blur-xs">${rm.capacityLabel}</span>
+                </div>
+                <div class="absolute bottom-3 left-3 right-3 text-white">
+                  <h3 class="font-extrabold text-base leading-tight">${rm.name}</h3>
+                  <p class="text-[11px] text-slate-200 mt-0.5">${rm.recommend}</p>
+                </div>
+              </div>
+              <div class="p-4 space-y-2 text-xs">
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-500">주간 (09~18시)</span>
+                  <span class="font-extrabold text-emerald-700">${rm.dayRate.toLocaleString()}원/h</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-500">조조/심야/주말</span>
+                  <span class="font-bold ${rm.allowOffPeak ? 'text-slate-800' : 'text-rose-600'}">${offPeakText}</span>
+                </div>
+                <div class="pt-1.5 border-t border-slate-100 text-[11px] text-slate-500 truncate">
+                  * ${rm.note}
+                </div>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <button onclick="openGuestBookingModal('${rm.id}')" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-teal-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                <span>이 공간 예약 조회 · 신청</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 3. 초기 샘플 예약 데이터 (2026-12-11 기준 - 실제 공간 ID 반영)
+    let reservations = [
+      {
+        id: 'RES-261211-001',
+        userType: 'external',
+        roomId: 'lounge',
+        date: '2026-12-11',
+        startHour: 10,
+        endHour: 13,
+        headcount: 35,
+        title: '서울시 중장년 일자리 박람회 사전 설명회',
+        applicant: '박지훈 팀장',
+        org: '(재)서울일자리재단',
+        phone: '010-3412-8890',
+        email: 'jh.park@seouljob.or.kr',
+        payMethod: '세금계산서 발행',
+        cost: 600000,
+        status: 'approved'
+      },
+      {
+        id: 'RES-261211-002',
+        userType: 'internal',
+        roomId: 'combined',
+        date: '2026-12-11',
+        startHour: 15,
+        endHour: 17,
+        headcount: 65,
+        title: '상상우리 2027년도 전사 경영전략 타운홀 미팅',
+        applicant: '최유진 매니저',
+        org: '경영기획본부',
+        phone: '010-5521-1029',
+        email: 'yj.choi@sangsang.or.kr',
+        payMethod: '내부 부서 정산 (50% 감면)',
+        cost: 289000,
+        status: 'approved'
+      },
+      {
+        id: 'RES-261211-003',
+        userType: 'external',
+        roomId: 'gyeongheom',
+        date: '2026-12-11',
+        startHour: 14,
+        endHour: 17,
+        headcount: 25,
+        title: '소셜벤처 임팩트 투자 IR 피칭 워크숍',
+        applicant: '정민수 심사역',
+        org: '그린임팩트파트너스',
+        phone: '010-8834-7712',
+        email: 'ms.jung@greenimpact.co.kr',
+        payMethod: '법인/신용카드 결제',
+        cost: 327000,
+        status: 'pending'
+      },
+      {
+        id: 'RES-261211-004',
+        userType: 'internal',
+        roomId: 'toktok',
+        date: '2026-12-11',
+        startHour: 11,
+        endHour: 13,
+        headcount: 5,
+        title: '워크위즈 플랫폼 UI/UX 개편 스프린트 회의',
+        applicant: '이서연 프로',
+        org: '플랫폼개발팀',
+        phone: '010-9102-4431',
+        email: 'sy.lee@sangsang.or.kr',
+        payMethod: '내부 무상 지원 (0원)',
+        cost: 0,
+        status: 'approved'
+      },
+      {
+        id: 'RES-261211-005',
+        userType: 'internal',
+        roomId: 'jawon',
+        date: '2026-12-11',
+        startHour: 10,
+        endHour: 12,
+        headcount: 22,
+        title: '신규 입사자 온보딩 및 기업문화 교육',
+        applicant: '강태우 과장',
+        org: '피플앤컬처팀',
+        phone: '010-2398-6610',
+        email: 'tw.kang@sangsang.or.kr',
+        payMethod: '내부 부서 정산 (50% 감면)',
+        cost: 99000,
+        status: 'pending'
+      },
+      {
+        id: 'RES-261211-006',
+        userType: 'external',
+        roomId: 'rooftop',
+        date: '2026-12-11',
+        startHour: 18,
+        endHour: 20,
+        headcount: 15,
+        title: '충무로 소셜이노베이터 연말 루프탑 네트워킹',
+        applicant: '한소희 대리',
+        org: '한국사회적기업진흥원 협력단',
+        phone: '010-7741-3309',
+        email: 'sh.han@socialenterprise.or.kr',
+        payMethod: '세금계산서 발행',
+        cost: 280000,
+        status: 'approved'
+      }
+    ];
+
+    let selectedUserType = 'internal';
+    let quickUserType = 'internal';
+    let guestModalUserType = 'internal';
+    let isAdminLoggedIn = false;
+    // 타임테이블 드래그/영역 지정 시간 선택 상태
+    let dragState = {
+      isDragging: false,
+      wasAlreadySelected: false,
+      roomId: null,
+      date: null,
+      startHour: null,
+      endHour: null
+    };
+
+    // 4. 초기화 함수
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSpacePhotoCards();
+      lucide.createIcons();
+      initAllTimeSelects();
+
+      // 날짜 기본값 세팅
+      document.getElementById('quick-date').value = TODAY_STR;
+      document.getElementById('guest-cal-date').value = TODAY_STR;
+      document.getElementById('book-date').value = TODAY_STR;
+      document.getElementById('cal-date-picker').value = TODAY_STR;
+      const adminCalDateEl = document.getElementById('admin-cal-date');
+      if (adminCalDateEl) adminCalDateEl.value = TODAY_STR;
+
+      // 첫페이지 빠른 조회 기본 시간 (13:00 ~ 15:00)
+      document.getElementById('quick-start').value = '13';
+      updateTimeEndDropdown('quick-end', 13, 15);
+      evaluateQuickCheck();
+      renderGuestTimetable();
+
+      // 전역 마우스/터치 업 이벤트로 드래그 종료 감지
+      window.addEventListener('mouseup', finishGuestSlotDrag);
+      window.addEventListener('touchend', finishGuestSlotDrag);
+
+      // 예약 신청 폼 기본 시간 (13:00 ~ 15:00)
+      document.getElementById('book-start').value = '13';
+      updateTimeEndDropdown('book-end', 13, 15);
+
+      checkConflictAndPrice();
+      renderCalendarTimetable();
+      renderAdminDashboard();
+    });
+
+    // 관리자 로그인 / 로그아웃 제어
+    function toggleAdminAuth() {
+      if (isAdminLoggedIn) {
+        isAdminLoggedIn = false;
+        document.getElementById('admin-nav-group').classList.add('hidden');
+        document.getElementById('admin-nav-group').classList.remove('flex');
+        document.getElementById('mobile-admin-btn').classList.add('hidden');
+        const authBtn = document.getElementById('btn-admin-auth');
+        authBtn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-700/80 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-600 transition-all';
+        authBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i><span>관리자 로그인</span>`;
+        switchTab('home');
+        showToast('관리자 모드가 해제되었습니다. 일반 고객 화면으로 전환됩니다.', 'info');
+      } else {
+        document.getElementById('admin-login-modal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    function handleAdminLoginSubmit(e) {
+      e.preventDefault();
+      const pw = document.getElementById('admin-password-input').value.trim();
+      if (pw !== 'admin1234') {
+        showToast('관리자 비밀번호가 일치하지 않습니다. (기본: admin1234)', 'error');
+        return;
+      }
+      isAdminLoggedIn = true;
+      closeAdminLoginModal();
+
+      const adminGroup = document.getElementById('admin-nav-group');
+      adminGroup.classList.remove('hidden');
+      adminGroup.classList.add('flex');
+      document.getElementById('mobile-admin-btn').classList.remove('hidden');
+
+      const authBtn = document.getElementById('btn-admin-auth');
+      authBtn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/20 hover:bg-rose-600 text-amber-300 hover:text-white border border-amber-400/40 transition-all';
+      authBtn.innerHTML = `<i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>관리자 로그아웃</span>`;
+
+      switchTab('admin');
+      showToast('관리자 인증 완료! 2~4번 관리자 전용 메뉴가 활성화되었습니다.', 'success');
+    }
+
+    // 5. 탭 전환 네비게이션 (2~4번은 관리자 권한 검증)
+    function switchTab(tabName) {
+      if (tabName !== 'home' && !isAdminLoggedIn) {
+        showToast('해당 메뉴는 관리자 전용입니다. 먼저 관리자 로그인을 진행해 주세요.', 'error');
+        document.getElementById('admin-login-modal').classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      const tabs = ['home', 'book', 'admin', 'arch'];
+      tabs.forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${t}`);
+        if (btn) {
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+        }
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.add('tab-active');
+        activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+      }
+
+      if (tabName === 'home') {
+        evaluateQuickCheck();
+        renderGuestTimetable();
+      }
+      if (tabName === 'book') {
+        renderCalendarTimetable();
+        checkConflictAndPrice();
+      }
+      if (tabName === 'admin') renderAdminDashboard();
+
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 6. 시간 셀렉트 박스 공통 초기화 (09:00 ~ 21:00)
+    function initAllTimeSelects() {
+      ['quick-start', 'book-start', 'gm-start'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        sel.innerHTML = '';
+        for (let h = 9; h <= 20; h++) {
+          const opt = document.createElement('option');
+          opt.value = h;
+          opt.textContent = `${String(h).padStart(2, '0')}:00`;
+          sel.appendChild(opt);
+        }
+      });
+    }
+
+    function updateTimeEndDropdown(endSelectId, startH, preferredEnd) {
+      const endSel = document.getElementById(endSelectId);
+      endSel.innerHTML = '';
+      for (let h = startH + 1; h <= 21; h++) {
+        const opt = document.createElement('option');
+        opt.value = h;
+        const duration = h - startH;
+        opt.textContent = `${String(h).padStart(2, '0')}:00 (${duration}시간)`;
+        endSel.appendChild(opt);
+      }
+      if (preferredEnd && preferredEnd > startH && preferredEnd <= 21) {
+        endSel.value = preferredEnd;
+      }
+    }
+
+    // =========================================================================
+    // [첫페이지] 빠른 예약 가능 유무 조회 & 고객용 현황표 & 고객 접수 모달
+    // =========================================================================
+    function setQuickUserType(type) {
+      quickUserType = type;
+      const btnInt = document.getElementById('quick-type-internal');
+      const btnExt = document.getElementById('quick-type-external');
+      if (type === 'internal') {
+        btnInt.className = 'py-2 rounded-lg bg-white text-blue-700 shadow-xs transition';
+        btnExt.className = 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btnExt.className = 'py-2 rounded-lg bg-white text-emerald-700 shadow-xs transition';
+        btnInt.className = 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      }
+      evaluateQuickCheck();
+    }
+
+    function handleQuickStartChange() {
+      const startH = parseInt(document.getElementById('quick-start').value, 10);
+      const currEnd = parseInt(document.getElementById('quick-end').value, 10);
+      updateTimeEndDropdown('quick-end', startH, currEnd > startH ? currEnd : startH + 1);
+      evaluateQuickCheck();
+    }
+
+    function evaluateQuickCheck() {
+      const roomId = document.getElementById('quick-room').value;
+      const date = document.getElementById('quick-date').value || TODAY_STR;
+      const startH = parseInt(document.getElementById('quick-start').value, 10);
+      const endH = parseInt(document.getElementById('quick-end').value, 10);
+      const duration = Math.max(1, endH - startH);
+      const room = ROOMS[roomId];
+
+      const priceInfo = calculateReservationCost(roomId, date, startH, endH, 10, quickUserType);
+      const conflicts = findConflictingReservations(roomId, date, startH, endH);
+      const resultBox = document.getElementById('quick-result-box');
+      const goBtn = document.getElementById('quick-go-btn');
+
+      if (!priceInfo.valid) {
+        resultBox.className = 'rounded-xl p-3.5 border-2 border-amber-300 bg-amber-50 text-amber-900 space-y-1';
+        resultBox.innerHTML = `
+          <div class="font-extrabold text-xs text-amber-800 flex items-center gap-1.5">
+            <i data-lucide="clock-alert" class="w-4 h-4"></i> 미운영 시간대 안내
+          </div>
+          <p class="text-[11px] text-amber-800">${priceInfo.reason}</p>
+        `;
+        goBtn.className = 'w-full py-3 px-4 rounded-xl bg-slate-400 text-white font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2';
+        goBtn.disabled = true;
+      } else if (conflicts.length > 0) {
+        goBtn.disabled = false;
+        const c = conflicts[0];
+        const statusStr = c.status === 'approved' ? '예약 확정' : '승인 대기중';
+        const availRanges = getAvailableRangeObjects(roomId, date);
+        const recText = availRanges.length > 0
+          ? availRanges.map(r => `${String(r.start).padStart(2, '0')}:00~${String(r.end).padStart(2, '0')}:00`).join(', ')
+          : '당일 잔여 시간 없음';
+
+        resultBox.className = 'rounded-xl p-3.5 border-2 border-rose-300 bg-rose-50 text-rose-900 space-y-1.5';
+        resultBox.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-xs sm:text-sm text-rose-700 flex items-center gap-1.5">
+              <i data-lucide="x-circle" class="w-4 h-4"></i> 이미 예약된 시간입니다
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-200 text-rose-900">${statusStr}</span>
+          </div>
+          <p class="text-[11px] text-rose-800">
+            · 중복 일정: <strong>${String(c.startHour).padStart(2, '0')}:00~${String(c.endHour).padStart(2, '0')}:00</strong> (${ROOMS[c.roomId].name})
+          </p>
+          <p class="text-[11px] text-rose-700 font-semibold">
+            · 당일 예약 가능 시간: <span class="underline">${recText}</span>
+          </p>
+        `;
+        goBtn.className = 'w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2';
+        goBtn.innerHTML = `<span>시간별 현황표에서 빈 시간 선택하기</span><i data-lucide="calendar-days" class="w-4 h-4"></i>`;
+      } else {
+        goBtn.disabled = false;
+        resultBox.className = 'rounded-xl p-3.5 border-2 border-emerald-300 bg-emerald-50/90 text-emerald-950 space-y-1.5';
+        resultBox.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-xs sm:text-sm text-emerald-800 flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i> 예약 가능합니다!
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">${priceInfo.policyDesc}</span>
+          </div>
+          <div class="flex items-baseline justify-between pt-1 border-t border-emerald-200/70">
+            <span class="text-xs text-emerald-800">${room.name} (${duration}시간)</span>
+            <span class="text-base font-extrabold text-emerald-900">${priceInfo.cost.toLocaleString()}원</span>
+          </div>
+        `;
+        goBtn.className = 'w-full py-3 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2';
+        goBtn.innerHTML = `<span>이 조건으로 바로 예약 접수하기</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+      }
+      lucide.createIcons();
+    }
+
+    function proceedFromQuickCheck() {
+      const roomId = document.getElementById('quick-room').value;
+      const date = document.getElementById('quick-date').value || TODAY_STR;
+      const startH = parseInt(document.getElementById('quick-start').value, 10);
+      const endH = parseInt(document.getElementById('quick-end').value, 10);
+
+      const priceInfo = calculateReservationCost(roomId, date, startH, endH, 10, quickUserType);
+      if (!priceInfo.valid) {
+        showToast(priceInfo.reason, 'error');
+        return;
+      }
+
+      const conflicts = findConflictingReservations(roomId, date, startH, endH);
+      if (conflicts.length > 0) {
+        document.getElementById('guest-cal-date').value = date;
+        renderGuestTimetable();
+        document.getElementById('guest-timetable-section').scrollIntoView({ behavior: 'smooth' });
+        showToast('아래 시간별 현황표에서 비어있는 시간대를 클릭해 주세요.', 'info');
+        return;
+      }
+
+      openGuestBookingModal(roomId, date, startH, endH, quickUserType);
+    }
+
+    // [오늘 시간별 예약 현황 확인하기] 버튼 클릭 시 오늘 날짜로 동기화 및 현황표 포커스 이동
+    function focusGuestTimetable() {
+      const dateInput = document.getElementById('guest-cal-date');
+      dateInput.value = TODAY_STR;
+      renderGuestTimetable();
+
+      const section = document.getElementById('guest-timetable-section');
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      section.classList.remove('border-slate-200');
+      section.classList.add('border-blue-600', 'ring-4', 'ring-blue-500/20');
+      setTimeout(() => {
+        section.classList.remove('border-blue-600', 'ring-4', 'ring-blue-500/20');
+        section.classList.add('border-slate-200');
+      }, 2200);
+      showToast('오늘(2026-12-11) 시간별 예약 가능 유무 현황표입니다. 파란색 칸을 클릭하거나 드래그하세요.', 'info');
+    }
+
+    // 특정 공간의 해당 시간(1시간 슬롯)이 예약 가능(파란색)인지 확인
+    function isGuestSlotAvailable(roomId, date, hour) {
+      const rm = ROOMS[roomId];
+      const dt = new Date(date);
+      const isWeekend = (dt.getDay() === 0 || dt.getDay() === 6);
+      if (!rm.allowOffPeak && (isWeekend || hour >= 18)) return false;
+
+      const dayReservations = reservations.filter(r => r.date === date && r.status !== 'rejected');
+      return !dayReservations.some(r => isRoomOverlapped(r.roomId, roomId) && hour >= r.startHour && hour < r.endHour);
+    }
+
+    // 현재 선택된 파란색 체크 영역 초기화
+    function clearGuestSlotSelection() {
+      dragState = {
+        isDragging: false,
+        wasAlreadySelected: false,
+        roomId: null,
+        date: null,
+        startHour: null,
+        endHour: null
+      };
+      const banner = document.getElementById('drag-selection-banner');
+      if (banner) banner.classList.add('hidden');
+      highlightDraggedSlots();
+    }
+
+    // 드래그 시작 또는 이미 지정된 영역 클릭 감지 (mousedown / touchstart)
+    function startGuestSlotDrag(roomId, date, hour) {
+      if (!isGuestSlotAvailable(roomId, date, hour)) return;
+
+      // 이미 파란색으로 지정된 영역 안의 칸을 다시 클릭한 경우 -> 예약 페이지 이동 플래그 설정
+      if (dragState.roomId === roomId && dragState.date === date && dragState.startHour !== null) {
+        const minH = Math.min(dragState.startHour, dragState.endHour);
+        const maxH = Math.max(dragState.startHour, dragState.endHour);
+        if (hour >= minH && hour <= maxH) {
+          dragState.isDragging = true;
+          dragState.wasAlreadySelected = true;
+          return;
+        }
+      }
+
+      // 같은 공간/날짜에서 인접한 칸을 클릭해 영역 확장하는 경우 지원 (예: 13시 선택 후 14시 클릭 시 13~15시 지정)
+      if (dragState.roomId === roomId && dragState.date === date && dragState.startHour !== null) {
+        const minH = Math.min(dragState.startHour, dragState.endHour);
+        const maxH = Math.max(dragState.startHour, dragState.endHour);
+        if (hour === maxH + 1 || hour === minH - 1) {
+          dragState = {
+            isDragging: true,
+            wasAlreadySelected: false,
+            roomId,
+            date,
+            startHour: Math.min(minH, hour),
+            endHour: Math.max(maxH, hour)
+          };
+          highlightDraggedSlots();
+          return;
+        }
+      }
+
+      // 새로운 시간대 영역 지정 시작
+      dragState = {
+        isDragging: true,
+        wasAlreadySelected: false,
+        roomId,
+        date,
+        startHour: hour,
+        endHour: hour
+      };
+      highlightDraggedSlots();
+    }
+
+    // 드래그 중 슬롯 진입 (mouseenter / touchmove)
+    function moveGuestSlotDrag(roomId, date, hour) {
+      if (!dragState.isDragging) return;
+      if (dragState.roomId !== roomId || dragState.date !== date) return;
+
+      // 드래그로 범위를 움직이기 시작하면 단순 클릭 이동이 아닌 범위 지정 모드로 전환
+      if (hour !== dragState.endHour) {
+        dragState.wasAlreadySelected = false;
+      }
+
+      const minH = Math.min(dragState.startHour, hour);
+      const maxH = Math.max(dragState.startHour, hour);
+
+      // 중간에 예약 불가(붉은색) 칸이 끼어 있으면 확장 중단
+      for (let h = minH; h <= maxH; h++) {
+        if (!isGuestSlotAvailable(roomId, date, h)) return;
+      }
+
+      dragState.endHour = hour;
+      highlightDraggedSlots();
+    }
+
+    // 선택된 시간 영역을 진한 파란색 + 체크(✓) 표시로 강조하고 상단 이동 바 업데이트
+    function highlightDraggedSlots() {
+      const cells = document.querySelectorAll('.guest-avail-cell');
+      const hasSelection = dragState.roomId !== null && dragState.startHour !== null;
+      const minH = hasSelection ? Math.min(dragState.startHour, dragState.endHour) : -1;
+      const maxH = hasSelection ? Math.max(dragState.startHour, dragState.endHour) : -1;
+
+      cells.forEach(cell => {
+        const cRoom = cell.dataset.room;
+        const cHour = parseInt(cell.dataset.hour, 10);
+        const labelSpan = cell.querySelector('.slot-label');
+
+        if (hasSelection && cRoom === dragState.roomId && cHour >= minH && cHour <= maxH) {
+          cell.classList.remove('bg-blue-50/90', 'hover:bg-blue-100', 'text-blue-800');
+          cell.classList.add('bg-blue-600', 'hover:bg-blue-700', 'text-white', 'ring-2', 'ring-inset', 'ring-blue-900', 'shadow-inner');
+          if (labelSpan) {
+            labelSpan.innerHTML = `<span class="inline-flex items-center justify-center w-4 h-4 rounded bg-white text-blue-700 font-black text-[11px] shadow-xs">✓</span><span>예약시간 체크됨</span>`;
+          }
+        } else {
+          cell.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'text-white', 'ring-2', 'ring-inset', 'ring-blue-900', 'shadow-inner');
+          cell.classList.add('bg-blue-50/90', 'hover:bg-blue-100', 'text-blue-800');
+          if (labelSpan) {
+            labelSpan.innerHTML = `<span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-blue-400 bg-white"></span><span>예약 가능</span>`;
+          }
+        }
+      });
+
+      const banner = document.getElementById('drag-selection-banner');
+      const textEl = document.getElementById('drag-selection-text');
+      const goBtn = document.getElementById('drag-go-booking-btn');
+      if (banner && hasSelection) {
+        const startH = minH;
+        const endH = maxH + 1;
+        banner.classList.remove('hidden');
+        textEl.textContent = `체크된 예약 시간: ${ROOMS[dragState.roomId].name} · ${dragState.date} (${String(startH).padStart(2, '0')}:00 ~ ${String(endH).padStart(2, '0')}:00 · ${endH - startH}시간)`;
+        goBtn.onclick = () => openGuestBookingModal(dragState.roomId, dragState.date, startH, endH, quickUserType);
+      }
+    }
+
+    // 드래그 종료 (mouseup / touchend)
+    // 1) 처음 클릭 또는 드래그 시에는 예약시간이 파란색 체크박스로 선택됨
+    // 2) 이미 체크된 파란색 시간을 한 번 더 클릭하면 예약 페이지(모달)로 이동
+    function finishGuestSlotDrag() {
+      if (!dragState.isDragging) return;
+      dragState.isDragging = false;
+
+      const startH = Math.min(dragState.startHour, dragState.endHour);
+      const endH = Math.max(dragState.startHour, dragState.endHour) + 1;
+      const targetRoom = dragState.roomId;
+      const targetDate = dragState.date;
+
+      if (dragState.wasAlreadySelected) {
+        dragState.wasAlreadySelected = false;
+        openGuestBookingModal(targetRoom, targetDate, startH, endH, quickUserType);
+      } else {
+        showToast(`${ROOMS[targetRoom].name} ${String(startH).padStart(2, '0')}:00~${String(endH).padStart(2, '0')}:00 (${endH - startH}시간) 예약시간이 체크되었습니다. 다시 클릭하면 예약 페이지로 넘어갑니다.`, 'info');
+      }
+    }
+
+    // 드래그 종료 (mouseup / touchend)
+    // 1) 처음 드래그/클릭 시에는 파란색으로 영역만 지정해 사용자가 확인할 수 있게 유지
+    // 2) 이미 파란색으로 지정된 영역을 다시 클릭하면 상세 예약 페이지(모달)로 이동
+    function finishGuestSlotDrag() {
+      if (!dragState.isDragging) return;
+      dragState.isDragging = false;
+
+      const startH = Math.min(dragState.startHour, dragState.endHour);
+      const endH = Math.max(dragState.startHour, dragState.endHour) + 1;
+      const targetRoom = dragState.roomId;
+      const targetDate = dragState.date;
+
+      if (dragState.wasAlreadySelected) {
+        dragState.wasAlreadySelected = false;
+        openGuestBookingModal(targetRoom, targetDate, startH, endH, quickUserType);
+      } else {
+        showToast(`${ROOMS[targetRoom].name} ${String(startH).padStart(2, '0')}:00~${String(endH).padStart(2, '0')}:00 (${endH - startH}시간) 영역이 파란색으로 지정되었습니다. 한 번 더 클릭하면 예약 페이지로 이동합니다.`, 'info');
+      }
+    }
+
+    // 터치 드래그 지원 (모바일에서 손가락으로 위아래 슬롯 이동 시)
+    function handleGuestTouchMove(e) {
+      if (!dragState.isDragging || !e.touches || e.touches.length === 0) return;
+      const touch = e.touches[0];
+      const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+      const cell = targetEl ? targetEl.closest('.guest-avail-cell') : null;
+      if (cell) {
+        e.preventDefault();
+        moveGuestSlotDrag(cell.dataset.room, cell.dataset.date, parseInt(cell.dataset.hour, 10));
+      }
+    }
+
+    // 첫페이지 내 고객용 시간별 예약 가능 유무 표 렌더링 (가능=파란색, 불가능=붉은색, 드래그 & 클릭 지원)
+    function renderGuestTimetable() {
+      const date = document.getElementById('guest-cal-date').value || TODAY_STR;
+      const dt = new Date(date);
+      const isWeekend = (dt.getDay() === 0 || dt.getDay() === 6);
+      const tbody = document.getElementById('guest-timetable-body');
+      const dayReservations = reservations.filter(r => r.date === date && r.status !== 'rejected');
+
+      // 날짜 변경 시 이전 선택 상태 초기화
+      clearGuestSlotSelection();
+
+      let html = '';
+      for (let h = 9; h <= 20; h++) {
+        const timeLabel = `${String(h).padStart(2, '0')}:00~${String(h + 1).padStart(2, '0')}:00`;
+        html += `<tr class="divide-y divide-slate-200">`;
+        html += `<td class="py-2.5 px-1.5 text-center font-bold text-slate-700 bg-slate-50 border-r border-slate-200 text-[11px]">${timeLabel}</td>`;
+
+        ROOM_KEYS.forEach((rk, idx) => {
+          const rm = ROOMS[rk];
+          const bdr = idx < ROOM_KEYS.length - 1 ? 'border-r border-slate-200' : '';
+          const isClosed = !rm.allowOffPeak && (isWeekend || h >= 18);
+
+          if (isClosed) {
+            html += `
+              <td class="p-2 bg-rose-100/90 text-rose-800 text-center ${bdr}">
+                <span class="font-bold text-[10px] inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>불가(미운영)
+                </span>
+              </td>
+            `;
+            return;
+          }
+
+          // 결합공간(라운지+지혜룸) 교차 점유 포함 확인
+          const match = dayReservations.find(r => isRoomOverlapped(r.roomId, rk) && h >= r.startHour && h < r.endHour);
+          if (match) {
+            if (match.userType === 'internal') {
+              const label = match.status === 'pending' ? '내부예약(대기)' : '내부예약(확정)';
+              html += `
+                <td class="p-2 bg-purple-100 text-purple-900 text-center ${bdr}">
+                  <span class="font-extrabold text-[10px] inline-flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>${label}
+                  </span>
+                </td>
+              `;
+            } else {
+              const label = match.status === 'pending' ? '불가(대기)' : '불가(마감)';
+              html += `
+                <td class="p-2 bg-rose-100 text-rose-800 text-center ${bdr}">
+                  <span class="font-extrabold text-[10px] inline-flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>${label}
+                  </span>
+                </td>
+              `;
+            }
+          } else {
+            html += `
+              <td
+                data-room="${rk}"
+                data-date="${date}"
+                data-hour="${h}"
+                onmousedown="startGuestSlotDrag('${rk}', '${date}', ${h})"
+                onmouseenter="moveGuestSlotDrag('${rk}', '${date}', ${h})"
+                ontouchstart="startGuestSlotDrag('${rk}', '${date}', ${h})"
+                ontouchmove="handleGuestTouchMove(event)"
+                class="guest-avail-cell p-2 cursor-pointer bg-blue-50/90 hover:bg-blue-100 text-blue-800 text-center transition ${bdr}">
+                <span class="slot-label font-extrabold text-[10px] inline-flex items-center gap-1.5 pointer-events-none">
+                  <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-blue-400 bg-white"></span><span>예약 가능</span>
+                </span>
+              </td>
+            `;
+          }
+        });
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function openGuestBookingModal(roomId, date = null, startH = 13, endH = 15, userType = 'internal') {
+      const targetDate = date || document.getElementById('guest-cal-date').value || TODAY_STR;
+      document.getElementById('gm-room').value = roomId;
+      document.getElementById('gm-date').value = targetDate;
+      document.getElementById('gm-start').value = String(startH);
+      updateTimeEndDropdown('gm-end', startH, endH);
+      setGuestModalType(userType);
+      document.getElementById('guest-booking-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeGuestBookingModal() {
+      document.getElementById('guest-booking-modal').classList.add('hidden');
+    }
+
+    function setGuestModalType(type) {
+      guestModalUserType = type;
+      const btnInt = document.getElementById('gm-type-internal');
+      const btnExt = document.getElementById('gm-type-external');
+      const orgLabel = document.getElementById('gm-org-label');
+      if (type === 'internal') {
+        btnInt.className = 'py-2 rounded-lg bg-white text-blue-700 shadow-xs transition';
+        btnExt.className = 'py-2 rounded-lg text-slate-600 transition';
+        orgLabel.textContent = '소속 부서 / 입주사명 *';
+      } else {
+        btnExt.className = 'py-2 rounded-lg bg-white text-emerald-700 shadow-xs transition';
+        btnInt.className = 'py-2 rounded-lg text-slate-600 transition';
+        orgLabel.textContent = '외부 기업 / 기관명 *';
+      }
+      evaluateGuestModal();
+    }
+
+    function handleGuestModalStartChange() {
+      const startH = parseInt(document.getElementById('gm-start').value, 10);
+      const currEnd = parseInt(document.getElementById('gm-end').value, 10);
+      updateTimeEndDropdown('gm-end', startH, currEnd > startH ? currEnd : startH + 1);
+      evaluateGuestModal();
+    }
+
+    function evaluateGuestModal() {
+      const roomId = document.getElementById('gm-room').value;
+      const date = document.getElementById('gm-date').value || TODAY_STR;
+      const startH = parseInt(document.getElementById('gm-start').value, 10);
+      const endH = parseInt(document.getElementById('gm-end').value, 10);
+      const headcount = parseInt(document.getElementById('gm-headcount').value, 10) || 1;
+      const duration = Math.max(1, endH - startH);
+      const room = ROOMS[roomId];
+
+      const priceInfo = calculateReservationCost(roomId, date, startH, endH, headcount, guestModalUserType);
+      const conflicts = findConflictingReservations(roomId, date, startH, endH);
+      const box = document.getElementById('gm-status-box');
+      const btn = document.getElementById('gm-submit-btn');
+
+      if (!priceInfo.valid) {
+        box.className = 'rounded-xl p-3 border-2 border-amber-300 bg-amber-50 text-amber-900 font-bold';
+        box.textContent = priceInfo.reason;
+        btn.disabled = true;
+      } else if (conflicts.length > 0) {
+        box.className = 'rounded-xl p-3 border-2 border-rose-300 bg-rose-50 text-rose-800 font-bold';
+        box.textContent = `선택한 시간대에 이미 예약(${ROOMS[conflicts[0].roomId].name}) 또는 승인 대기 건이 존재합니다.`;
+        btn.disabled = true;
+      } else {
+        box.className = 'rounded-xl p-3 border border-emerald-300 bg-emerald-50 text-emerald-900 flex items-center justify-between';
+        box.innerHTML = `
+          <div>
+            <div class="font-bold">예약 가능 (${room.name} · ${duration}시간)</div>
+            <div class="text-[11px] text-emerald-700">${priceInfo.policyDesc}</div>
+          </div>
+          <span class="font-extrabold text-sm text-emerald-800">예상: ${priceInfo.cost.toLocaleString()}원</span>
+        `;
+        btn.disabled = false;
+      }
+    }
+
+    function submitGuestModalBooking(e) {
+      e.preventDefault();
+      const roomId = document.getElementById('gm-room').value;
+      const date = document.getElementById('gm-date').value;
+      const startH = parseInt(document.getElementById('gm-start').value, 10);
+      const endH = parseInt(document.getElementById('gm-end').value, 10);
+      const headcount = parseInt(document.getElementById('gm-headcount').value, 10) || 10;
+
+      const priceInfo = calculateReservationCost(roomId, date, startH, endH, headcount, guestModalUserType);
+      if (!priceInfo.valid) {
+        showToast(priceInfo.reason, 'error');
+        return;
+      }
+
+      if (findConflictingReservations(roomId, date, startH, endH).length > 0) {
+        showToast('중복된 시간대이므로 예약할 수 없습니다.', 'error');
+        return;
+      }
+
+      const newId = `RES-${date.replace(/-/g, '').slice(2)}-${String(reservations.length + 1).padStart(3, '0')}`;
+      reservations.unshift({
+        id: newId,
+        userType: guestModalUserType,
+        roomId,
+        date,
+        startHour: startH,
+        endHour: endH,
+        headcount,
+        title: document.getElementById('gm-title').value.trim(),
+        applicant: document.getElementById('gm-name').value.trim(),
+        org: document.getElementById('gm-org').value.trim(),
+        phone: document.getElementById('gm-phone').value.trim(),
+        email: document.getElementById('gm-email').value.trim(),
+        payMethod: guestModalUserType === 'internal' ? priceInfo.policyDesc : '세금계산서 발행',
+        cost: priceInfo.cost,
+        status: 'pending'
+      });
+
+      document.getElementById('gm-title').value = '';
+      closeGuestBookingModal();
+      evaluateQuickCheck();
+      renderGuestTimetable();
+      updatePendingBadges();
+      showToast(`[${newId}] 예약 접수가 완료되었습니다! 담당자 승인 후 최종 확정됩니다.`, 'success');
+    }
+
+    // =========================================================================
+    // [예약 접수 폼 & 중복 차단 로직]
+    // =========================================================================
+    function handleStartTimeChange() {
+      const startH = parseInt(document.getElementById('book-start').value, 10);
+      const currentEnd = parseInt(document.getElementById('book-end').value, 10);
+      const targetEnd = currentEnd > startH ? currentEnd : startH + 1;
+      updateTimeEndDropdown('book-end', startH, targetEnd);
+      checkConflictAndPrice();
+    }
+
+    function selectUserType(type) {
+      selectedUserType = type;
+      const internalCard = document.getElementById('type-card-internal');
+      const externalCard = document.getElementById('type-card-external');
+      const orgLabel = document.getElementById('label-book-org');
+      const orgInput = document.getElementById('book-org');
+      const extPayBox = document.getElementById('external-payment-box');
+
+      // 라디오 버튼 상태 동기화
+      const radios = document.querySelectorAll('input[name="userType"]');
+      radios.forEach(r => { r.checked = (r.value === type); });
+
+      if (type === 'internal') {
+        internalCard.className = 'cursor-pointer rounded-xl p-3 border-2 border-blue-600 bg-blue-50/70 transition-all flex items-start gap-2';
+        externalCard.className = 'cursor-pointer rounded-xl p-3 border-2 border-slate-200 hover:border-emerald-500 bg-white transition-all flex items-start gap-2';
+        orgLabel.innerHTML = '소속 부서 / 입주사명 <span class="text-rose-500">*</span>';
+        orgInput.placeholder = '예: 사업개발1팀';
+        if (extPayBox) extPayBox.classList.add('hidden');
+      } else {
+        externalCard.className = 'cursor-pointer rounded-xl p-3 border-2 border-emerald-600 bg-emerald-50/70 transition-all flex items-start gap-2';
+        internalCard.className = 'cursor-pointer rounded-xl p-3 border-2 border-slate-200 hover:border-blue-500 bg-white transition-all flex items-start gap-2';
+        orgLabel.innerHTML = '외부 기업 / 기관명 <span class="text-rose-500">*</span>';
+        orgInput.placeholder = '예: (주)상상파트너스';
+        if (extPayBox) extPayBox.classList.remove('hidden');
+      }
+      checkConflictAndPrice();
+    }
+
+    // 결합공간(라운지 + 지혜룸) 물리적 공간 교차 판별 헬퍼
+    function isRoomOverlapped(roomA, roomB) {
+      if (roomA === roomB) return true;
+      if (roomA === 'combined' && (roomB === 'lounge' || roomB === 'jihye')) return true;
+      if (roomB === 'combined' && (roomA === 'lounge' || roomA === 'jihye')) return true;
+      return false;
+    }
+
+    function findConflictingReservations(roomId, date, startH, endH) {
+      return reservations.filter(r => {
+        if (r.status === 'rejected') return false;
+        if (!isRoomOverlapped(r.roomId, roomId) || r.date !== date) return false;
+        return startH < r.endHour && endH > r.startHour;
+      });
+    }
+
+    // 당일 연속된 가용 시간 구간 객체 배열 반환 [{start: 9, end: 10}, ...]
+    function getAvailableRangeObjects(roomId, date) {
+      const rm = ROOMS[roomId];
+      const dt = new Date(date || TODAY_STR);
+      const isWeekend = (dt.getDay() === 0 || dt.getDay() === 6);
+      const dayBookings = reservations.filter(r => isRoomOverlapped(r.roomId, roomId) && r.date === date && r.status !== 'rejected');
+      const freeHours = [];
+      for (let h = 9; h < 21; h++) {
+        if (!rm.allowOffPeak && (isWeekend || h >= 18)) continue;
+        const isBusy = dayBookings.some(b => h >= b.startHour && h < b.endHour);
+        if (!isBusy) freeHours.push(h);
+      }
+      if (freeHours.length === 0) return [];
+
+      const ranges = [];
+      let s = freeHours[0];
+      let prev = freeHours[0];
+      for (let i = 1; i < freeHours.length; i++) {
+        if (freeHours[i] === prev + 1) {
+          prev = freeHours[i];
+        } else {
+          ranges.push({ start: s, end: prev + 1 });
+          s = freeHours[i];
+          prev = freeHours[i];
+        }
+      }
+      ranges.push({ start: s, end: prev + 1 });
+      return ranges;
+    }
+
+    function applyRecommendedSlot(startH, endH) {
+      document.getElementById('book-start').value = String(startH);
+      updateTimeEndDropdown('book-end', startH, endH);
+      checkConflictAndPrice();
+      showToast(`추천 가용 시간(${String(startH).padStart(2, '0')}:00~${String(endH).padStart(2, '0')}:00)이 적용되었습니다.`, 'success');
+    }
+
+    function checkConflictAndPrice() {
+      const roomEl = document.getElementById('book-room');
+      const roomId = (roomEl && ROOMS[roomEl.value]) ? roomEl.value : 'lounge';
+      const date = document.getElementById('book-date').value || TODAY_STR;
+      const startH = parseInt(document.getElementById('book-start').value, 10);
+      const endH = parseInt(document.getElementById('book-end').value, 10);
+      const headcount = parseInt(document.getElementById('book-headcount').value, 10) || 1;
+      const duration = Math.max(1, endH - startH);
+      const room = ROOMS[roomId] || ROOMS['lounge'];
+
+      // 1) 비용 및 운영 정책 계산 업데이트
+      const priceInfo = calculateReservationCost(roomId, date, startH, endH, headcount, selectedUserType);
+
+      document.getElementById('est-datetime').textContent = `${room.name} · ${date} (${String(startH).padStart(2, '0')}:00~${String(endH).padStart(2, '0')}:00 · ${duration}시간)`;
+
+      const estBadge = document.getElementById('est-badge');
+      const estDiscountDesc = document.getElementById('est-discount-desc');
+      if (selectedUserType === 'internal') {
+        estBadge.textContent = '내부 정산';
+        estBadge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/30 text-blue-200';
+        estDiscountDesc.textContent = priceInfo.valid ? priceInfo.policyDesc : '미운영 시간';
+      } else {
+        estBadge.textContent = '외부 대관';
+        estBadge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/30 text-emerald-200';
+        estDiscountDesc.textContent = priceInfo.valid ? priceInfo.policyDesc : '미운영 시간';
+      }
+      document.getElementById('est-total-amount').textContent = priceInfo.valid ? priceInfo.cost.toLocaleString() : '0';
+
+      // 2) 실시간 중복 예약 및 미운영 시간 검사
+      const conflicts = findConflictingReservations(roomId, date, startH, endH);
+      const alertBox = document.getElementById('conflict-alert-box');
+      const submitBtn = document.getElementById('btn-submit-booking');
+      const submitText = document.getElementById('btn-submit-text');
+
+      if (!priceInfo.valid) {
+        alertBox.className = 'rounded-xl p-3.5 border-2 border-amber-300 bg-amber-50 text-amber-900 space-y-1';
+        alertBox.innerHTML = `
+          <div class="flex items-center gap-1.5 font-extrabold text-xs text-amber-800">
+            <i data-lucide="clock-alert" class="w-4 h-4 shrink-0"></i>
+            <span>미운영 시간대입니다 (접수 불가)</span>
+          </div>
+          <p class="text-[11px] text-amber-800">${priceInfo.reason}</p>
+        `;
+        submitBtn.disabled = true;
+        submitText.textContent = '미운영 시간대입니다 (접수 불가)';
+      } else if (conflicts.length > 0) {
+        const c = conflicts[0];
+        const statusLabel = c.status === 'approved' ? '예약 확정' : '승인 대기중';
+        const recRanges = getAvailableRangeObjects(roomId, date);
+
+        const recButtonsHtml = recRanges.length > 0
+          ? recRanges.map(rg => `
+              <button type="button" onclick="applyRecommendedSlot(${rg.start}, ${rg.end})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold transition">
+                ${String(rg.start).padStart(2, '0')}:00~${String(rg.end).padStart(2, '0')}:00 선택
+              </button>
+            `).join('')
+          : `<span class="text-[11px] text-rose-700 font-semibold">당일 잔여 시간 없음 (다른 날짜 선택 필요)</span>`;
+
+        alertBox.className = 'rounded-xl p-3.5 border-2 border-rose-300 bg-rose-50 text-rose-900 space-y-2';
+        alertBox.innerHTML = `
+          <div class="flex items-center gap-1.5 font-extrabold text-xs text-rose-700">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+            <span>중복 예약 감지! (${ROOMS[c.roomId].name} 일정과 교차)</span>
+          </div>
+          <p class="text-[11px] text-rose-800">
+            · 기존 건: <strong>[${statusLabel}] ${c.title}</strong> (${String(c.startHour).padStart(2, '0')}:00~${String(c.endHour).padStart(2, '0')}:00)
+          </p>
+          <div class="pt-1">
+            <div class="text-[11px] font-bold text-rose-800 mb-1">추천 빈 시간대 (클릭 시 자동 변경):</div>
+            <div class="flex flex-wrap gap-1.5">${recButtonsHtml}</div>
+          </div>
+        `;
+        submitBtn.disabled = true;
+        submitText.textContent = '중복된 시간대입니다 (접수 불가)';
+      } else {
+        alertBox.className = 'rounded-xl p-3 border border-emerald-200 bg-emerald-50/80 text-emerald-900 flex items-center justify-between';
+        alertBox.innerHTML = `
+          <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+            <span>예약 가능한 시간대입니다. (중복 일정 없음)</span>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-200/80 text-emerald-950">검증 통과</span>
+        `;
+        submitBtn.disabled = false;
+        submitText.textContent = '예약 접수 신청하기 (승인 대기 등록)';
+      }
+
+      lucide.createIcons();
+    }
+
+    function syncDateFromCalendar() {
+      const calDate = document.getElementById('cal-date-picker').value || TODAY_STR;
+      document.getElementById('book-date').value = calDate;
+      renderCalendarTimetable();
+      checkConflictAndPrice();
+    }
+
+    function syncCalendarFromForm() {
+      const formDate = document.getElementById('book-date').value || TODAY_STR;
+      document.getElementById('cal-date-picker').value = formDate;
+      renderCalendarTimetable();
+      checkConflictAndPrice();
+    }
+
+    // 9. 예약 신청 폼 제출 처리
+    function handleBookingSubmit(e) {
+      e.preventDefault();
+      const roomId = document.getElementById('book-room').value;
+      const date = document.getElementById('book-date').value;
+      const startH = parseInt(document.getElementById('book-start').value, 10);
+      const endH = parseInt(document.getElementById('book-end').value, 10);
+      const title = document.getElementById('book-title').value.trim();
+      const headcount = parseInt(document.getElementById('book-headcount').value, 10) || 1;
+      const applicant = document.getElementById('book-name').value.trim();
+      const org = document.getElementById('book-org').value.trim();
+      const phone = document.getElementById('book-phone').value.trim();
+      const email = document.getElementById('book-email').value.trim();
+
+      const conflicts = findConflictingReservations(roomId, date, startH, endH);
+      if (conflicts.length > 0) {
+        showToast('중복된 예약 시간이 감지되어 신청할 수 없습니다.', 'error');
+        checkConflictAndPrice();
+        return;
+      }
+
+      const priceInfo = calculateReservationCost(roomId, date, startH, endH, headcount, selectedUserType);
+      if (!priceInfo.valid) {
+        showToast(priceInfo.reason, 'error');
+        return;
+      }
+
+      const cost = priceInfo.cost;
+
+      let payMethod = priceInfo.policyDesc;
+      if (selectedUserType === 'external') {
+        const checkedPay = document.querySelector('input[name="payMethod"]:checked');
+        payMethod = checkedPay ? checkedPay.value : '세금계산서 발행';
+      }
+
+      const newId = `RES-${date.replace(/-/g, '').slice(2)}-${String(reservations.length + 1).padStart(3, '0')}`;
+      const newRes = {
+        id: newId,
+        userType: selectedUserType,
+        roomId,
+        date,
+        startHour: startH,
+        endHour: endH,
+        headcount,
+        title,
+        applicant,
+        org,
+        phone,
+        email,
+        payMethod,
+        cost,
+        status: 'pending'
+      };
+
+      reservations.unshift(newRes);
+
+      document.getElementById('book-title').value = '';
+      checkConflictAndPrice();
+      renderCalendarTimetable();
+      updatePendingBadges();
+      evaluateQuickCheck();
+
+      showToast(`[${newId}] 예약이 '승인 대기' 상태로 접수되어 시간표에 반영되었습니다!`, 'success');
+    }
+
+    // 10. 시간별 예약 현황 캘린더 렌더링 (공간 필터 지원)
+    function changeCalendarDate(delta) {
+      const picker = document.getElementById('cal-date-picker');
+      const curr = new Date(picker.value || TODAY_STR);
+      curr.setDate(curr.getDate() + delta);
+      const yyyy = curr.getFullYear();
+      const mm = String(curr.getMonth() + 1).padStart(2, '0');
+      const dd = String(curr.getDate()).padStart(2, '0');
+      picker.value = `${yyyy}-${mm}-${dd}`;
+      syncDateFromCalendar();
+    }
+
+    function setCalendarToday() {
+      document.getElementById('cal-date-picker').value = TODAY_STR;
+      syncDateFromCalendar();
+    }
+
+    function renderCalendarTimetable() {
+      const date = document.getElementById('cal-date-picker').value || TODAY_STR;
+      const dt = new Date(date);
+      const isWeekend = (dt.getDay() === 0 || dt.getDay() === 6);
+      const roomFilter = document.getElementById('cal-room-filter').value;
+      const thead = document.getElementById('timetable-head');
+      const tbody = document.getElementById('timetable-body');
+
+      const roomKeys = roomFilter === 'all' ? ROOM_KEYS : [roomFilter];
+
+      // 테이블 헤더 동적 생성
+      let headHtml = `<tr class="bg-slate-900 text-white text-[11px]">
+        <th class="w-24 py-3 px-2 text-center font-bold border-r border-slate-700">시간대</th>`;
+      roomKeys.forEach((rk, i) => {
+        const rm = ROOMS[rk];
+        const bdr = i < roomKeys.length - 1 ? 'border-r border-slate-700' : '';
+        headHtml += `
+          <th class="py-3 px-2 text-left font-bold ${bdr}">
+            <div>${rm.name}</div>
+            <div class="text-[10px] font-normal text-slate-300">${rm.capacityLabel}</div>
+          </th>`;
+      });
+      headHtml += `</tr>`;
+      thead.innerHTML = headHtml;
+
+      // 당일 유효 예약 필터링
+      const dayReservations = reservations.filter(r => r.date === date && r.status !== 'rejected');
+      const approvedCnt = dayReservations.filter(r => r.status === 'approved').length;
+      const pendingCnt = dayReservations.filter(r => r.status === 'pending').length;
+      document.getElementById('cal-daily-summary').textContent = `${date} 현황: 확정 ${approvedCnt}건 / 승인대기 ${pendingCnt}건`;
+
+      let bodyHtml = '';
+      for (let h = 9; h <= 20; h++) {
+        const timeLabel = `${String(h).padStart(2, '0')}:00~${String(h + 1).padStart(2, '0')}:00`;
+        bodyHtml += `<tr class="hover:bg-slate-50/40">`;
+        bodyHtml += `<td class="py-2.5 px-2 text-center font-bold text-slate-600 bg-slate-50 border-r border-slate-200 whitespace-nowrap text-[11px]">${timeLabel}</td>`;
+
+        roomKeys.forEach((rKey, idx) => {
+          const rm = ROOMS[rKey];
+          const borderClass = idx < roomKeys.length - 1 ? 'border-r border-slate-200' : '';
+          const isClosed = !rm.allowOffPeak && (isWeekend || h >= 18);
+
+          if (isClosed) {
+            bodyHtml += `<td class="p-2 bg-slate-100 text-slate-400 text-[10px] text-center ${borderClass}">미운영 시간</td>`;
+            return;
+          }
+
+          const match = dayReservations.find(r => isRoomOverlapped(r.roomId, rKey) && h >= r.startHour && h < r.endHour);
+
+          if (match) {
+            const isStart = h === match.startHour;
+            const isCombinedLinked = match.roomId !== rKey;
+            let cellStyle = '';
+            let badgeHtml = '';
+
+            if (match.status === 'pending') {
+              cellStyle = 'bg-amber-50/95 hover:bg-amber-100 border-l-4 border-l-amber-500 text-amber-950';
+              badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-bold text-[10px] shrink-0">승인대기</span>`;
+            } else if (match.userType === 'internal') {
+              cellStyle = 'bg-blue-50/95 hover:bg-blue-100 border-l-4 border-l-blue-600 text-blue-950';
+              badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-blue-200 text-blue-900 font-bold text-[10px] shrink-0">내부확정</span>`;
+            } else {
+              cellStyle = 'bg-emerald-50/95 hover:bg-emerald-100 border-l-4 border-l-emerald-600 text-emerald-950';
+              badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900 font-bold text-[10px] shrink-0">외부확정</span>`;
+            }
+
+            bodyHtml += `
+              <td onclick="openDetailModal('${match.id}')" class="p-2 cursor-pointer transition ${borderClass} ${cellStyle}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold truncate text-[11px]">${isStart ? match.title : '↳ ' + match.title}</span>
+                  ${badgeHtml}
+                </div>
+                <div class="text-[10px] opacity-80 mt-0.5 truncate">
+                  ${isCombinedLinked ? '[결합연동] ' : ''}${match.org} · ${match.applicant}
+                </div>
+              </td>
+            `;
+          } else {
+            bodyHtml += `
+              <td onclick="quickBookSlot('${rKey}', '${date}', ${h})" class="p-2 cursor-pointer group hover:bg-blue-50/60 transition ${borderClass}">
+                <div class="flex items-center justify-between text-slate-400 group-hover:text-blue-700">
+                  <span class="text-[11px]">예약 가능</span>
+                  <span class="opacity-0 group-hover:opacity-100 text-[10px] font-bold flex items-center gap-0.5 transition">
+                    <i data-lucide="plus-circle" class="w-3 h-3"></i> 선택
+                  </span>
+                </div>
+              </td>
+            `;
+          }
+        });
+
+        bodyHtml += `</tr>`;
+      }
+
+      tbody.innerHTML = bodyHtml;
+      lucide.createIcons();
+    }
+
+    // 타임테이블 빈 셀 클릭 시 우측 예약 폼에 즉시 세팅
+    function quickBookSlot(roomId, date, startHour) {
+      document.getElementById('book-room').value = roomId;
+      document.getElementById('book-date').value = date;
+      document.getElementById('book-start').value = String(startHour);
+      updateTimeEndDropdown('book-end', startHour, Math.min(21, startHour + 1));
+      checkConflictAndPrice();
+      showToast(`${ROOMS[roomId].name} (${String(startHour).padStart(2, '0')}:00) 선택됨 — 우측 신청서를 작성하세요.`, 'info');
+    }
+
+    // =========================================================================
+    // [관리자 대시보드 & 승인 처리]
+    // =========================================================================
+    // 관리자 페이지 각 테이블/섹션 접기·펼치기 토글 함수
+    function toggleAdminSection(targetId, btnId) {
+      const targetEl = document.getElementById(targetId);
+      const btnEl = document.getElementById(btnId);
+      if (!targetEl || !btnEl) return;
+
+      const isHidden = targetEl.classList.toggle('hidden');
+      if (isHidden) {
+        btnEl.innerHTML = `<span>펼치기</span><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>`;
+      } else {
+        btnEl.innerHTML = `<span>접기</span><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>`;
+      }
+      lucide.createIcons();
+    }
+
+    // 관리자 대시보드용 시간별 예약 가능 유무 현황표 렌더링
+    function renderAdminTimetable() {
+      const dateInput = document.getElementById('admin-cal-date');
+      const tbody = document.getElementById('admin-timetable-body');
+      if (!dateInput || !tbody) return;
+
+      const date = dateInput.value || TODAY_STR;
+      const dt = new Date(date);
+      const isWeekend = (dt.getDay() === 0 || dt.getDay() === 6);
+      const dayReservations = reservations.filter(r => r.date === date && r.status !== 'rejected');
+
+      let html = '';
+      for (let h = 9; h <= 20; h++) {
+        const timeLabel = `${String(h).padStart(2, '0')}:00~${String(h + 1).padStart(2, '0')}:00`;
+        html += `<tr class="divide-y divide-slate-200">`;
+        html += `<td class="py-2.5 px-1.5 text-center font-bold text-slate-700 bg-slate-50 border-r border-slate-200 text-[11px]">${timeLabel}</td>`;
+
+        ROOM_KEYS.forEach((rk, idx) => {
+          const rm = ROOMS[rk];
+          const bdr = idx < ROOM_KEYS.length - 1 ? 'border-r border-slate-200' : '';
+          const isClosed = !rm.allowOffPeak && (isWeekend || h >= 18);
+
+          if (isClosed) {
+            html += `
+              <td class="p-2 bg-rose-100/90 text-rose-800 text-center ${bdr}">
+                <span class="font-bold text-[10px] inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>미운영 불가
+                </span>
+              </td>
+            `;
+            return;
+          }
+
+          const match = dayReservations.find(r => isRoomOverlapped(r.roomId, rk) && h >= r.startHour && h < r.endHour);
+          if (match) {
+            if (match.status === 'pending') {
+              html += `
+                <td onclick="openDetailModal('${match.id}')" title="${match.title} (${match.org})" class="p-2 cursor-pointer bg-amber-100 hover:bg-amber-200 text-amber-950 text-center transition ${bdr}">
+                  <div class="font-extrabold text-[10px] truncate">● 승인대기 (${match.userType === 'internal' ? '내부' : '외부'})</div>
+                  <div class="text-[9px] text-amber-800 truncate">${match.org}</div>
+                </td>
+              `;
+            } else if (match.userType === 'internal') {
+              html += `
+                <td onclick="openDetailModal('${match.id}')" title="${match.title} (${match.org})" class="p-2 cursor-pointer bg-purple-100 hover:bg-purple-200 text-purple-950 text-center transition ${bdr}">
+                  <div class="font-extrabold text-[10px] truncate">● 내부확정</div>
+                  <div class="text-[9px] text-purple-800 truncate">${match.org}</div>
+                </td>
+              `;
+            } else {
+              html += `
+                <td onclick="openDetailModal('${match.id}')" title="${match.title} (${match.org})" class="p-2 cursor-pointer bg-emerald-100 hover:bg-emerald-200 text-emerald-950 text-center transition ${bdr}">
+                  <div class="font-extrabold text-[10px] truncate">● 외부확정</div>
+                  <div class="text-[9px] text-emerald-800 truncate">${match.org}</div>
+                </td>
+              `;
+            }
+          } else {
+            html += `
+              <td onclick="adminQuickBookFromTable('${rk}', '${date}', ${h})" class="p-2 cursor-pointer bg-blue-50/90 hover:bg-blue-100 text-blue-800 text-center transition ${bdr}">
+                <span class="font-extrabold text-[10px] inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>예약 가능
+                </span>
+              </td>
+            `;
+          }
+        });
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function adminQuickBookFromTable(roomId, date, startHour) {
+      switchTab('book');
+      document.getElementById('cal-date-picker').value = date;
+      syncDateFromCalendar();
+      quickBookSlot(roomId, date, startHour);
+    }
+
+    function updatePendingBadges() {
+      const pendingCount = reservations.filter(r => r.status === 'pending').length;
+      const navBadge = document.getElementById('nav-pending-count');
+      const mobBadge = document.getElementById('mobile-pending-badge');
+      const qBadge = document.getElementById('queue-badge');
+      if (navBadge) navBadge.textContent = pendingCount;
+      if (mobBadge) mobBadge.textContent = pendingCount;
+      if (qBadge) qBadge.textContent = `${pendingCount}건 대기중`;
+    }
+
+    function renderAdminDashboard() {
+      updatePendingBadges();
+      renderAdminTimetable();
+
+      const approved = reservations.filter(r => r.status === 'approved');
+      const pending = reservations.filter(r => r.status === 'pending');
+
+      const internalApproved = approved.filter(r => r.userType === 'internal');
+      const externalApproved = approved.filter(r => r.userType === 'external');
+
+      const internalSum = internalApproved.reduce((acc, cur) => acc + cur.cost, 0);
+      const externalSum = externalApproved.reduce((acc, cur) => acc + cur.cost, 0);
+      const totalSum = internalSum + externalSum;
+      const pendingSum = pending.reduce((acc, cur) => acc + cur.cost, 0);
+
+      // KPI 카드 업데이트
+      document.getElementById('kpi-total-amount').textContent = `${totalSum.toLocaleString()}원`;
+      document.getElementById('kpi-approved-count').textContent = `최종 승인 완료 ${approved.length}건 기준`;
+
+      const internalPct = totalSum > 0 ? Math.round((internalSum / totalSum) * 100) : 0;
+      const externalPct = totalSum > 0 ? 100 - internalPct : 0;
+
+      document.getElementById('kpi-internal-amount').textContent = `${internalSum.toLocaleString()}원`;
+      document.getElementById('kpi-internal-sub').textContent = `확정 ${internalApproved.length}건 · 전체 비중 ${internalPct}%`;
+
+      document.getElementById('kpi-external-amount').textContent = `${externalSum.toLocaleString()}원`;
+      document.getElementById('kpi-external-sub').textContent = `확정 ${externalApproved.length}건 · 전체 비중 ${externalPct}%`;
+
+      document.getElementById('kpi-pending-count').textContent = `${pending.length}건`;
+      document.getElementById('kpi-pending-amount').textContent = `승인 대기 예정액: ${pendingSum.toLocaleString()}원`;
+
+      // 비율 프로그레스 바 업데이트
+      const barInt = document.getElementById('bar-internal');
+      const barExt = document.getElementById('bar-external');
+      if (totalSum === 0) {
+        barInt.style.width = '50%';
+        barInt.textContent = '내부 0%';
+        barExt.style.width = '50%';
+        barExt.textContent = '외부 0%';
+      } else {
+        barInt.style.width = `${Math.max(10, internalPct)}%`;
+        barInt.textContent = `내부 ${internalPct}% (${internalSum.toLocaleString()}원)`;
+        barExt.style.width = `${Math.max(10, externalPct)}%`;
+        barExt.textContent = `외부 ${externalPct}% (${externalSum.toLocaleString()}원)`;
+      }
+
+      // 공간별 집계 카드 렌더링
+      const breakdownEl = document.getElementById('room-breakdown-cards');
+      breakdownEl.innerHTML = Object.values(ROOMS).map(rm => {
+        const rmApproved = approved.filter(r => r.roomId === rm.id);
+        const rmInt = rmApproved.filter(r => r.userType === 'internal').reduce((s, c) => s + c.cost, 0);
+        const rmExt = rmApproved.filter(r => r.userType === 'external').reduce((s, c) => s + c.cost, 0);
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex items-center justify-between font-bold text-slate-900 mb-1.5">
+              <span>${rm.name}</span>
+              <span class="text-slate-600">합계 ${(rmInt + rmExt).toLocaleString()}원</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-600">
+              <span>내부 정산: <strong class="text-blue-700">${rmInt.toLocaleString()}원</strong></span>
+              <span>외부 매출: <strong class="text-emerald-700">${rmExt.toLocaleString()}원</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 승인 대기열 렌더링
+      const queueContainer = document.getElementById('pending-queue-container');
+      if (pending.length === 0) {
+        queueContainer.innerHTML = `
+          <div class="p-6 text-center rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+            현재 담당자 승인 대기 중인 예약 신청 건이 없습니다.
+          </div>
+        `;
+      } else {
+        queueContainer.innerHTML = pending.map(p => {
+          const rm = ROOMS[p.roomId];
+          const typeBadge = p.userType === 'internal'
+            ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800">내부 직원</span>`
+            : `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">외부 고객</span>`;
+          return `
+            <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${typeBadge}
+                  <span class="font-bold text-sm text-slate-900">${p.title}</span>
+                  <span class="text-xs font-mono text-slate-400">${p.id}</span>
+                </div>
+                <div class="text-xs text-slate-600">
+                  <strong>${rm.name}</strong> · ${p.date} ${String(p.startHour).padStart(2, '0')}:00~${String(p.endHour).padStart(2, '0')}:00 · 신청자: ${p.applicant} (${p.org}) · 정산액: <strong class="text-slate-900">${p.cost.toLocaleString()}원</strong>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openDetailModal('${p.id}')" class="px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition">상세보기</button>
+                <button onclick="processApproval('${p.id}', 'rejected')" class="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">반려</button>
+                <button onclick="processApproval('${p.id}', 'approved')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">최종 승인</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 전체 예약 및 내·외부 정산 내역 상세 테이블 렌더링
+      const tbody = document.getElementById('all-reservations-tbody');
+      if (tbody) {
+        const typeFilter = document.getElementById('filter-user-type')?.value || 'all';
+        const statusFilter = document.getElementById('filter-status')?.value || 'all';
+
+        const filteredList = reservations.filter(r => {
+          const matchType = typeFilter === 'all' || r.userType === typeFilter;
+          const matchStatus = statusFilter === 'all' || r.status === statusFilter;
+          return matchType && matchStatus;
+        });
+
+        if (filteredList.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="9" class="py-8 text-center text-xs text-slate-400">
+                선택한 필터 조건에 해당하는 예약 및 정산 내역이 없습니다.
+              </td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = filteredList.map(r => {
+            const rm = ROOMS[r.roomId] || { name: r.roomId };
+            const isInternal = r.userType === 'internal';
+            const typeBadge = isInternal
+              ? `<span class="inline-flex items-center justify-center px-2 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 whitespace-nowrap">내부</span>`
+              : `<span class="inline-flex items-center justify-center px-2 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">외부</span>`;
+
+            let statusBadge = '';
+            if (r.status === 'approved') {
+              statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">예약 확정</span>`;
+            } else if (r.status === 'pending') {
+              statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 whitespace-nowrap">승인 대기</span>`;
+            } else {
+              statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600 whitespace-nowrap">반려됨</span>`;
+            }
+
+            const actionBtns = r.status === 'pending'
+              ? `<div class="flex items-center justify-center gap-1">
+                  <button onclick="processApproval('${r.id}', 'approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">승인</button>
+                  <button onclick="processApproval('${r.id}', 'rejected')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">반려</button>
+                  <button onclick="openDetailModal('${r.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">상세</button>
+                </div>`
+              : `<button onclick="openDetailModal('${r.id}')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">상세</button>`;
+
+            return `
+              <tr class="hover:bg-slate-50/90 transition text-xs">
+                <td class="py-3 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">${r.id}</td>
+                <td class="py-3 px-3">${typeBadge}</td>
+                <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${rm.name}</td>
+                <td class="py-3 px-3 text-slate-700 whitespace-nowrap">
+                  <div class="font-semibold">${r.date}</div>
+                  <div class="text-[11px] text-slate-500">${String(r.startHour).padStart(2, '0')}:00~${String(r.endHour).padStart(2, '0')}:00</div>
+                </td>
+                <td class="py-3 px-3 font-bold text-slate-900 max-w-xs truncate">${r.title}</td>
+                <td class="py-3 px-3 text-slate-700 whitespace-nowrap">
+                  <span class="font-semibold">${r.applicant}</span>
+                  <span class="text-slate-400 text-[11px]">(${r.org})</span>
+                </td>
+                <td class="py-3 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">${r.cost.toLocaleString()}원</td>
+                <td class="py-3 px-3 text-center">${statusBadge}</td>
+                <td class="py-3 px-3 text-center whitespace-nowrap">${actionBtns}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      // 월별 매출 총액 집계 렌더링 (예약 확정 기준 월별 그룹화 + 최근 3개월 요약)
+      const monthlyContainer = document.getElementById('monthly-revenue-summary');
+      if (monthlyContainer) {
+        const monthMap = {
+          '2026-10': { internal: 950000, external: 2450000, count: 14 },
+          '2026-11': { internal: 1120000, external: 3180000, count: 19 }
+        };
+
+        // 실제 확정된 예약 데이터를 월별(YYYY-MM)로 합산
+        approved.forEach(r => {
+          const ym = (r.date || TODAY_STR).slice(0, 7);
+          if (!monthMap[ym]) {
+            monthMap[ym] = { internal: 0, external: 0, count: 0 };
+          }
+          if (r.userType === 'internal') {
+            monthMap[ym].internal += r.cost;
+          } else {
+            monthMap[ym].external += r.cost;
+          }
+          monthMap[ym].count += 1;
+        });
+
+        const sortedMonths = Object.keys(monthMap).sort();
+        monthlyContainer.innerHTML = sortedMonths.map(ym => {
+          const data = monthMap[ym];
+          const monthTotal = data.external; // 총매출은 외부 매출만 총액으로 산정
+          const combinedRef = data.internal + data.external;
+          const isCurrent = ym === TODAY_STR.slice(0, 7);
+          const [year, month] = ym.split('-');
+          const extPct = combinedRef > 0 ? Math.round((data.external / combinedRef) * 100) : 0;
+          const intPct = combinedRef > 0 ? 100 - extPct : 0;
+
+          return `
+            <div class="rounded-2xl p-4 border-2 ${isCurrent ? 'bg-slate-900 text-white border-emerald-500/60 shadow-md' : 'bg-white text-slate-900 border-slate-200 shadow-xs'}">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold ${isCurrent ? 'text-emerald-300' : 'text-slate-700'}">${year}년 ${parseInt(month, 10)}월 총매출 (외부 매출 기준)</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isCurrent ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-100 text-slate-600'}">
+                  ${isCurrent ? '당월 실시간' : `확정 ${data.count}건`}
+                </span>
+              </div>
+              <div class="text-2xl font-extrabold tracking-tight ${isCurrent ? 'text-white' : 'text-slate-900'}">
+                ${monthTotal.toLocaleString()}원
+              </div>
+
+              <!-- 외부매출 / 내부매출 비율 미니 바 -->
+              <div class="w-full h-2 rounded-full overflow-hidden flex mt-3 ${isCurrent ? 'bg-slate-800' : 'bg-slate-100'}">
+                <div style="width: ${extPct}%" class="bg-emerald-500 h-full"></div>
+                <div style="width: ${intPct}%" class="bg-blue-500 h-full"></div>
+              </div>
+
+              <!-- 외부매출(총매출 반영) vs 내부매출(부서 정산) 분리 박스 -->
+              <div class="mt-3 pt-2.5 border-t ${isCurrent ? 'border-slate-700/80' : 'border-slate-100'} grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl p-2.5 ${isCurrent ? 'bg-emerald-950/60 border border-emerald-500/30' : 'bg-emerald-50/80 border border-emerald-200'}">
+                  <div class="flex items-center justify-between text-[10px] font-bold ${isCurrent ? 'text-emerald-300' : 'text-emerald-700'}">
+                    <span>● 외부매출 (총액)</span>
+                    <span>${extPct}%</span>
+                  </div>
+                  <div class="font-extrabold text-sm mt-0.5 ${isCurrent ? 'text-emerald-400' : 'text-emerald-800'}">
+                    ${data.external.toLocaleString()}원
+                  </div>
+                </div>
+                <div class="rounded-xl p-2.5 ${isCurrent ? 'bg-blue-950/60 border border-blue-500/30' : 'bg-blue-50/80 border border-blue-200'}">
+                  <div class="flex items-center justify-between text-[10px] font-bold ${isCurrent ? 'text-blue-300' : 'text-blue-700'}">
+                    <span>● 내부매출</span>
+                    <span>${intPct}%</span>
+                  </div>
+                  <div class="font-extrabold text-sm mt-0.5 ${isCurrent ? 'text-blue-300' : 'text-blue-800'}">
+                    ${data.internal.toLocaleString()}원
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // 12. 담당자 승인 / 반려 처리 함수
+    function processApproval(id, newStatus) {
+      const target = reservations.find(r => r.id === id);
+      if (!target) return;
+
+      target.status = newStatus;
+      closeDetailModal();
+      renderAdminDashboard();
+      renderCalendarTimetable();
+      evaluateQuickCheck();
+
+      if (newStatus === 'approved') {
+        showToast(`[${target.id}] 예약이 최종 승인되어 타임테이블 및 정산 금액에 반영되었습니다.`, 'success');
+      } else {
+        showToast(`[${target.id}] 예약이 반려 처리되어 해당 시간대 점유가 해제되었습니다.`, 'info');
+      }
+    }
+
+    // 13. 상세 정보 모달 열기/닫기
+    function openDetailModal(id) {
+      const item = reservations.find(r => r.id === id);
+      if (!item) return;
+
+      const room = ROOMS[item.roomId];
+      document.getElementById('modal-id').textContent = item.id;
+      document.getElementById('modal-title').textContent = item.title;
+      document.getElementById('modal-room').textContent = `${room.name} (${room.capacityLabel})`;
+      document.getElementById('modal-datetime').textContent = `${item.date} ${String(item.startHour).padStart(2, '0')}:00 ~ ${String(item.endHour).padStart(2, '0')}:00 (${item.endHour - item.startHour}시간)`;
+      document.getElementById('modal-headcount').textContent = `${item.headcount || 10}명`;
+      document.getElementById('modal-applicant').textContent = `${item.applicant} / ${item.org}`;
+      document.getElementById('modal-contact').textContent = `${item.phone} (${item.email || '-'})`;
+      document.getElementById('modal-pay').textContent = item.payMethod;
+      document.getElementById('modal-cost').textContent = `${item.cost.toLocaleString()}원`;
+
+      const typeBadge = document.getElementById('modal-type-badge');
+      if (item.userType === 'internal') {
+        typeBadge.textContent = '내부 직원 (내부 정산)';
+        typeBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+      } else {
+        typeBadge.textContent = '외부 고객 (일반 대관)';
+        typeBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      }
+
+      const statusBadge = document.getElementById('modal-status-badge');
+      if (item.status === 'approved') {
+        statusBadge.textContent = '예약 확정';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      } else if (item.status === 'pending') {
+        statusBadge.textContent = '승인 대기중';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      } else {
+        statusBadge.textContent = '반려됨';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-600';
+      }
+
+      const actionsEl = document.getElementById('modal-actions');
+      if (item.status === 'pending') {
+        actionsEl.innerHTML = `
+          <button onclick="processApproval('${item.id}', 'rejected')" class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-bold">반려 처리</button>
+          <button onclick="processApproval('${item.id}', 'approved')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">담당자 최종 승인</button>
+        `;
+      } else {
+        actionsEl.innerHTML = `
+          <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">닫기</button>
+        `;
+      }
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    // 14. 정산 내역 CSV 다운로드
+    function exportToCSV() {
+      const headers = ['예약번호', '구분', '공간명', '이용날짜', '시작시간', '종료시간', '행사명', '신청자', '소속', '연락처', '정산방식', '금액(원)', '승인상태'];
+      const rows = reservations.map(r => [
+        r.id,
+        r.userType === 'internal' ? '내부직원' : '외부고객',
+        ROOMS[r.roomId].name,
+        r.date,
+        `${String(r.startHour).padStart(2, '0')}:00`,
+        `${String(r.endHour).padStart(2, '0')}:00`,
+        `"${r.title.replace(/"/g, '""')}"`,
+        r.applicant,
+        `"${r.org.replace(/"/g, '""')}"`,
+        r.phone,
+        r.payMethod,
+        r.cost,
+        r.status === 'approved' ? '예약확정' : (r.status === 'pending' ? '승인대기' : '반려')
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `상상우리캔버스_예약정산내역_${TODAY_STR}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('내부/외부 통합 예약 정산 CSV 파일이 다운로드되었습니다.', 'success');
+    }
+
+    // 15. 토스트 메시지 알림 (alert 대체)
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      let bgStyle = 'bg-slate-900 text-white border-slate-700';
+      if (type === 'success') bgStyle = 'bg-emerald-900 text-white border-emerald-700';
+      if (type === 'error') bgStyle = 'bg-rose-900 text-white border-rose-700';
+
+      toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between gap-3 transition-all duration-300 ${bgStyle}`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white font-bold">✕</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 4200);
+    }
+  </script>
+</body>
+</html>
