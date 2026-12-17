@@ -4,25 +4,66 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>상상우리캔버스 공간 예약 및 통합 정산 관리 시스템</title>
-  <!-- Tailwind CSS v3 & Inter/Pretendard 폰트 -->
+  <!-- Tailwind CSS v3 & Pretendard 폰트 -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    /* 디자인 토큰: 상상캔버스 로고의 주황(브랜드)과 공간의 따뜻한 무채색(나무·흰 벽)에 맞춘 팔레트.
+       기존 클래스(indigo-*, slate-*)는 그대로 두고 값만 브랜드 색으로 매핑합니다. */
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            indigo: {
+              50: '#fff5f0', 100: '#ffe6d9', 200: '#ffc9ae', 300: '#ffa27a', 400: '#fb7a47',
+              500: '#f05a28', 600: '#c8461a', 700: '#a3370f', 800: '#7f2c0e', 900: '#5e220d', 950: '#2e1006'
+            },
+            slate: {
+              50: '#fafaf9', 100: '#f5f5f4', 200: '#e7e5e4', 300: '#d6d3d1', 400: '#a8a29e',
+              500: '#716b66', 600: '#57534e', 700: '#44403c', 800: '#292524', 900: '#1c1917', 950: '#0c0a09'
+            }
+          },
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', '"Apple SD Gothic Neo"', '"Malgun Gothic"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <!-- Lucide Icons (고정 안정 버전) -->
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background-color: #faf9f7;
+      color: #1c1917;
       -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
+    h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+    /* 키보드 포커스 표시 */
+    :focus-visible { outline: 2px solid #c8461a; outline-offset: 2px; border-radius: 6px; }
+    button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
     /* 커스텀 스크롤바 */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    ::-webkit-scrollbar-track { background: #f5f5f4; }
+    ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
+    /* 공간 사진 */
+    .room-photo { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+    .room-card:hover .room-photo { transform: scale(1.04); }
+    /* 모바일 터치 영역 44px 확보 */
+    @media (max-width: 640px) {
+      #main-nav button { min-height: 44px; }
+    }
+    /* 동작 줄이기 설정: 움직임 대신 즉시 전환 */
+    @media (prefers-reduced-motion: reduce) {
+      .modal-animate, .toast-animate { animation-duration: 1ms; }
+      .room-card:hover .room-photo { transform: none; }
+      html { scroll-behavior: auto; }
+    }
 
     /* 드래그 선택 방지 (시간표 셀 인터랙션용) */
     .no-select {
@@ -52,12 +93,12 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- ==================== 상단 글로벌 헤더 (C4 결함 완전 수정) ==================== -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+  <header class="md:sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap items-center justify-between min-h-[68px] py-2 gap-3">
         <!-- 좌측 로고 및 서비스 타이틀 -->
         <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('scr01')">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0">
             <i data-lucide="building-2" class="w-5 h-5"></i>
           </div>
           <div>
@@ -65,7 +106,7 @@
               <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">상상우리캔버스</span>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">서울 중구 충무로</span>
             </div>
-            <p class="text-xs text-slate-500 font-medium">공간 예약 및 통합 정산 관리 시스템</p>
+            <p class="hidden sm:block text-xs text-slate-500 font-medium">공간 예약 및 통합 정산 관리 시스템</p>
           </div>
         </div>
 
@@ -121,20 +162,23 @@
          ========================================================================= -->
     <section id="view-scr01" class="space-y-8">
       <!-- 1) 히어로 배너 + 선택 시간 예약 바로가기 배너 -->
-      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white p-6 sm:p-10 shadow-lg">
+      <div class="relative overflow-hidden rounded-2xl bg-slate-900 text-white p-6 sm:p-10 lg:py-16">
+        <!-- 실제 라운지 사진 배경 -->
+        <img src="img/lounge-wide.jpg" alt="" aria-hidden="true" fetchpriority="high" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/30"></div>
         <div class="relative z-10 max-w-3xl space-y-4">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-xs font-medium text-blue-200">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-medium text-white/90">
             <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
             <span>서울 중구 충무로 · 운영시간 09:00 ~ 21:00 (1시간 단위)</span>
           </div>
           <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
             창의적 협업과 성장을 위한<br class="hidden sm:inline" /> 상상우리캔버스 공간 예약 포털
           </h1>
-          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+          <p class="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
             라운지부터 대형 강의실, 소규모 회의실, 루프탑까지 8개 맞춤형 공간의 실시간 가용 현황을 확인하고 간편하게 예약하세요. 내부 임직원은 50% 감면(톡톡룸·상담실 무상) 혜택이 자동 적용됩니다.
           </p>
           <div class="pt-2 flex flex-wrap items-center gap-3">
-            <button onclick="openCustomerBookingModal()" class="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2">
+            <button onclick="openCustomerBookingModal()" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-[0_6px_16px_-4px_rgba(200,70,26,0.55)] transition-all flex items-center gap-2">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>예약 페이지로 넘어가기</span>
             </button>
@@ -143,14 +187,6 @@
               <span>시간별 현황표 바로보기</span>
             </a>
           </div>
-        </div>
-        <!-- 우측 장식 그래픽 -->
-        <div class="hidden lg:block absolute right-8 bottom-0 top-0 my-auto w-72 h-72 opacity-20 pointer-events-none">
-          <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="100" cy="100" r="90" stroke="white" stroke-width="2" stroke-dasharray="6 6"/>
-            <rect x="45" y="45" width="110" height="110" rx="20" stroke="#60A5FA" stroke-width="3"/>
-            <circle cx="100" cy="100" r="35" fill="#3B82F6"/>
-          </svg>
         </div>
       </div>
 
@@ -227,7 +263,7 @@
             <button onclick="changePublicDate(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700" title="이전 날짜">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
-            <input type="date" id="public-grid-date" onchange="onPublicDateChange(this.value)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="date" id="public-grid-date" aria-label="현황표 날짜" onchange="onPublicDateChange(this.value)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button onclick="changePublicDate(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700" title="다음 날짜">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
@@ -353,15 +389,15 @@
           <p class="text-xs text-slate-500 mt-0.5">시간표의 빈칸을 클릭하면 우측 대리 접수 신청서에 공간·날짜·시간이 자동으로 입력됩니다.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="changeAdminTimetableDate(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">
+          <button onclick="changeAdminTimetableDate(-1)" aria-label="이전 날짜" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">
             <i data-lucide="chevron-left" class="w-4 h-4"></i>
           </button>
-          <input type="date" id="admin-grid-date" onchange="onAdminGridDateChange(this.value)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800" />
-          <button onclick="changeAdminTimetableDate(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">
+          <input type="date" id="admin-grid-date" aria-label="시간표 날짜" onchange="onAdminGridDateChange(this.value)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800" />
+          <button onclick="changeAdminTimetableDate(1)" aria-label="다음 날짜" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">
             <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
           <button onclick="resetAdminTimetableToday()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">오늘</button>
-          <select id="admin-grid-room-filter" onchange="renderAdminTimetable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium bg-white">
+          <select id="admin-grid-room-filter" aria-label="공간 필터" onchange="renderAdminTimetable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium bg-white">
             <option value="all">전체 공간 보기</option>
           </select>
         </div>
@@ -584,7 +620,7 @@
             <p class="text-xs text-slate-500">예약된 셀을 클릭하면 MOD-01 상세 모달에서 즉시 승인·반려할 수 있습니다.</p>
           </div>
           <div class="flex items-center gap-2">
-            <input type="date" id="scr04-grid-date" onchange="renderScr04Timetable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold" />
+            <input type="date" id="scr04-grid-date" aria-label="가용 현황 날짜" onchange="renderScr04Timetable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold" />
             <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium">
               <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-sky-100 border border-sky-300"></span>가능</span>
               <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-purple-100 border border-purple-300"></span>내부확정</span>
@@ -607,19 +643,19 @@
             <p class="text-xs text-slate-500">행을 클릭하면 상세 정보 확인 및 상태 변경(승인·반려·취소)이 가능합니다.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="filter-usertype" onchange="renderAllReservationsTable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
+            <select id="filter-usertype" aria-label="이용자 유형 필터" onchange="renderAllReservationsTable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
               <option value="all">구분: 전체 (내부+외부)</option>
               <option value="internal">내부 임직원</option>
               <option value="external">외부 기업·기관</option>
             </select>
-            <select id="filter-status" onchange="renderAllReservationsTable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
+            <select id="filter-status" aria-label="예약 상태 필터" onchange="renderAllReservationsTable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
               <option value="all">상태: 전체</option>
               <option value="pending">승인 대기 (pending)</option>
               <option value="approved">예약 확정 (approved)</option>
               <option value="rejected">반려 (rejected)</option>
               <option value="cancelled">취소 (cancelled)</option>
             </select>
-            <input type="text" id="filter-keyword" oninput="renderAllReservationsTable()" placeholder="예약번호·행사명·신청자 검색" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-44 sm:w-56" />
+            <input type="text" id="filter-keyword" aria-label="예약 검색어" oninput="renderAllReservationsTable()" placeholder="예약번호·행사명·신청자 검색" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-44 sm:w-56" />
           </div>
         </div>
 
@@ -807,7 +843,7 @@
           <span class="text-[11px] font-bold text-indigo-600 uppercase">SCR-02 · SPACE RESERVATION</span>
           <h3 class="text-lg font-bold text-slate-900">상상우리캔버스 공간 예약 신청</h3>
         </div>
-        <button onclick="closeModal('modal-scr02')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+        <button onclick="closeModal('modal-scr02')" aria-label="닫기" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -930,7 +966,7 @@
           <span class="text-[11px] font-bold text-indigo-600 uppercase">RESERVATION LOOKUP</span>
           <h3 class="text-lg font-bold text-slate-900">내 예약 현황 조회 및 취소</h3>
         </div>
-        <button onclick="closeModal('modal-lookup')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+        <button onclick="closeModal('modal-lookup')" aria-label="닫기" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -982,7 +1018,7 @@
           <span class="text-[11px] font-bold text-indigo-600 uppercase">MOD-01 · RESERVATION DETAIL</span>
           <h3 class="text-lg font-bold text-slate-900">예약 상세 정보 및 승인 처리</h3>
         </div>
-        <button onclick="closeModal('modal-mod01')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+        <button onclick="closeModal('modal-mod01')" aria-label="닫기" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1008,7 +1044,7 @@
             <h3 class="text-base font-bold text-slate-900">운영 관리자 로그인</h3>
           </div>
         </div>
-        <button onclick="closeModal('modal-mod02')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
+        <button onclick="closeModal('modal-mod02')" aria-label="닫기" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1040,7 +1076,7 @@
           <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600"></i>
           <span>예약 반려 처리 및 사유 기록</span>
         </h3>
-        <button onclick="closeModal('modal-reject')" class="p-1 rounded-lg text-rose-400 hover:text-rose-700">
+        <button onclick="closeModal('modal-reject')" aria-label="닫기" class="p-1 rounded-lg text-rose-400 hover:text-rose-700">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1242,10 +1278,27 @@
     const ROOM_ORDER = ['lounge', 'gyeongheom', 'jawon', 'jihye', 'toktok', 'sangdam', 'combined', 'rooftop'];
     const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; // 09:00 ~ 21:00 (시작 시간 기준)
 
+    // 실제 공간 사진 (img/ 폴더, 웹용 960px). 사진이 없는 공간은 아래 SVG 일러스트를 사용합니다.
+    const ROOM_PHOTOS = {
+      lounge: 'img/lounge.jpg',
+      gyeongheom: 'img/gyeongheom.jpg',
+      jihye: 'img/jihye.jpg',
+      toktok: 'img/toktok.jpg',
+      sangdam: 'img/sangdam.jpg',
+      combined: 'img/combined.jpg',
+      rooftop: 'img/rooftop.jpg'
+    };
+
+    function getRoomVisual(room) {
+      const src = ROOM_PHOTOS[room.id];
+      if (!src) return getRoomIllustrationSVG(room.id);
+      return `<img src="${src}" alt="${escapeHTML(room.shortName)} 공간 사진" loading="lazy" decoding="async" width="960" height="443" class="room-photo" />`;
+    }
+
     // 각 공간별 고유 SVG 일러스트 (중복 이미지 결함 해결)
     function getRoomIllustrationSVG(roomId) {
       const svgs = {
-        lounge: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        lounge: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="g-lounge" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-lounge)"/>
           <circle cx="270" cy="30" r="50" fill="white" fill-opacity="0.08"/>
@@ -1257,7 +1310,7 @@
           <circle cx="235" cy="52" r="12" fill="#fde047" fill-opacity="0.9"/>
           <line x1="235" y1="20" x2="235" y2="40" stroke="white" stroke-width="2"/>
         </svg>`,
-        gyeongheom: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        gyeongheom: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="g-gyeong" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0891b2"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-gyeong)"/>
           <rect x="75" y="22" width="170" height="58" rx="6" fill="white" fill-opacity="0.95"/>
@@ -1267,17 +1320,17 @@
           <rect x="175" y="95" width="45" height="20" rx="4" fill="#bae6fd"/>
           <rect x="235" y="95" width="30" height="20" rx="4" fill="#fde047"/>
         </svg>`,
-        jawon: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="g-jawon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs>
+        jawon: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="g-jawon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e7e5e4"/><stop offset="100%" stop-color="#d6d3d1"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-jawon)"/>
           <rect x="50" y="30" width="110" height="75" rx="8" fill="white" fill-opacity="0.92"/>
-          <rect x="65" y="45" width="80" height="8" rx="4" fill="#0d9488"/>
-          <rect x="65" y="62" width="60" height="8" rx="4" fill="#5eead4"/>
-          <rect x="65" y="79" width="70" height="8" rx="4" fill="#99f6e4"/>
+          <rect x="65" y="45" width="80" height="8" rx="4" fill="#c8461a"/>
+          <rect x="65" y="62" width="60" height="8" rx="4" fill="#a8a29e"/>
+          <rect x="65" y="79" width="70" height="8" rx="4" fill="#d6d3d1"/>
           <circle cx="225" cy="70" r="34" fill="white" fill-opacity="0.18"/>
-          <rect x="195" y="55" width="60" height="45" rx="6" fill="#a7f3d0"/>
+          <rect x="195" y="55" width="60" height="45" rx="6" fill="#a8a29e"/>
         </svg>`,
-        jihye: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        jihye: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="g-jihye" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-jihye)"/>
           <circle cx="160" cy="68" r="42" fill="white" fill-opacity="0.14"/>
@@ -1289,7 +1342,7 @@
           <circle cx="160" cy="106" r="8" fill="#ddd6fe"/>
           <circle cx="205" cy="104" r="8" fill="#ddd6fe"/>
         </svg>`,
-        toktok: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        toktok: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="g-toktok" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d97706"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-toktok)"/>
           <rect x="75" y="34" width="85" height="44" rx="12" fill="white" fill-opacity="0.95"/>
@@ -1300,7 +1353,7 @@
           <circle cx="117" cy="56" r="4" fill="#ea580c"/>
           <circle cx="132" cy="56" r="4" fill="#ea580c"/>
         </svg>`,
-        sangdam: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        sangdam: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="g-sangdam" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e11d48"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-sangdam)"/>
           <rect x="75" y="56" width="52" height="48" rx="14" fill="white" fill-opacity="0.92"/>
@@ -1308,7 +1361,7 @@
           <circle cx="160" cy="84" r="18" fill="#fecdd3"/>
           <path d="M142 36 Q160 22 178 36" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
         </svg>`,
-        combined: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        combined: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="g-comb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9333ea"/><stop offset="100%" stop-color="#4338ca"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-comb)"/>
           <rect x="35" y="34" width="112" height="72" rx="10" fill="white" fill-opacity="0.9"/>
@@ -1317,7 +1370,7 @@
           <circle cx="160" cy="70" r="14" fill="#fde047"/>
           <path d="M153 70 L167 70 M157 66 L153 70 L157 74 M163 66 L167 70 L163 74" stroke="#4338ca" stroke-width="2" fill="none"/>
         </svg>`,
-        rooftop: `<svg viewBox="0 0 320 140" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        rooftop: `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="g-roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#4f46e5"/></linearGradient></defs>
           <rect width="320" height="140" fill="url(#g-roof)"/>
           <circle cx="250" cy="36" r="18" fill="#fde047"/>
@@ -2167,11 +2220,11 @@
         const r = ROOMS[rid];
         const offPeakLabel = r.allowOffPeak ? formatCurrency(r.offPeakRate) + '/h' : '미운영';
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+          <div class="room-card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-[0_10px_24px_-12px_rgba(28,25,23,0.25)] transition-shadow flex flex-col justify-between">
             <div>
-              <div class="h-32 w-full relative overflow-hidden">
-                ${getRoomIllustrationSVG(r.id)}
-                <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/50 text-white backdrop-blur-sm">
+              <div class="aspect-[16/9] w-full relative overflow-hidden bg-slate-100">
+                ${getRoomVisual(r)}
+                <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/60 text-white">
                   ${escapeHTML(r.category)} · ${escapeHTML(r.floor)}
                 </span>
                 <span class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-slate-800">
@@ -3244,7 +3297,19 @@
     }
 
     // 애플리케이션 초기화
+    // 접근성: 화면에 보이는 label을 같은 묶음의 입력칸과 연결 (화면 낭독기가 칸 이름을 읽도록)
+    function linkFormLabels() {
+      document.querySelectorAll('label:not([for])').forEach(label => {
+        if (label.querySelector('input, select, textarea')) return;
+        const parent = label.parentElement;
+        if (!parent) return;
+        const controls = parent.querySelectorAll('input:not([type=hidden]), select, textarea');
+        if (controls.length === 1 && controls[0].id) label.htmlFor = controls[0].id;
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      linkFormLabels();
       loadState();
       populateRoomSelects();
       populateHourSelects();
