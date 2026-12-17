@@ -175,7 +175,7 @@
             창의적 협업과 성장을 위한<br class="hidden sm:inline" /> 상상우리캔버스 공간 예약 포털
           </h1>
           <p class="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
-            라운지부터 대형 강의실, 소규모 회의실, 루프탑까지 8개 맞춤형 공간의 실시간 가용 현황을 확인하고 간편하게 예약하세요. 정기권 이용자는 50% 감면(톡톡룸·상담실 무상) 혜택이 자동 적용됩니다.
+            라운지부터 대형 강의실, 소규모 회의실, 루프탑까지 8개 맞춤형 공간의 실시간 가용 현황을 확인하고 간편하게 예약하세요.
           </p>
           <div class="pt-2 flex flex-wrap items-center gap-3">
             <button onclick="openCustomerBookingModal()" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-[0_6px_16px_-4px_rgba(200,70,26,0.55)] transition-all flex items-center gap-2">
@@ -204,7 +204,7 @@
           </div>
           <div class="inline-flex rounded-lg bg-slate-100 p-1">
             <button type="button" id="quick-type-external" onclick="setQuickUserType('external')" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition-all">외부 기업·기관</button>
-            <button type="button" id="quick-type-internal" onclick="setQuickUserType('internal')" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">정기권 이용자 (50% 감면)</button>
+            <button type="button" id="quick-type-internal" onclick="setQuickUserType('internal')" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">정기권 이용자</button>
           </div>
         </div>
 
@@ -329,7 +329,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div>
           <h2 class="text-lg font-bold text-slate-900">공간별 이용 요금 및 운영 정책표 (VAT 포함)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">평일 주간(09:00~18:00) 단가와 조조·심야(18:00~21:00)·주말 단가가 구분되며, 정기권 이용자는 50% 감면(톡톡룸·상담실 무상)됩니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">평일 주간(09:00~18:00) 단가와 조조·심야(18:00~21:00)·주말 단가가 구분됩니다.</p>
         </div>
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -859,7 +859,6 @@
             </button>
             <button type="button" id="cust-type-internal" onclick="setCustomerUserType('internal')" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-left hover:bg-slate-50 transition-all">
               <div class="font-bold text-sm text-slate-800">정기권 이용자</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">50% 감면 적용 (톡톡룸·상담실 무상)</div>
             </button>
           </div>
           <input type="hidden" id="cust-book-usertype" value="external" />
