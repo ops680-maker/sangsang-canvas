@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>상상우리캔버스 공간 예약 및 통합 정산 관리 시스템</title>
+  <title>상상캔버스 공간 예약 및 통합 정산 관리 시스템</title>
   <!-- Tailwind CSS v3 & Pretendard 폰트 -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -105,7 +105,7 @@
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">상상우리캔버스</span>
+              <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">상상캔버스</span>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">서울 중구 퇴계로 205</span>
             </div>
             <p class="hidden sm:block text-xs text-slate-500 font-medium">공간 예약 및 통합 정산 관리 시스템</p>
@@ -184,7 +184,7 @@
             <span>서울 중구 퇴계로 205 · 운영시간 09:00 ~ 21:00 (1시간 단위)</span>
           </div>
           <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-            창의적 협업과 성장을 위한<br class="hidden sm:inline" /> 상상우리캔버스 공간 예약 포털
+            창의적 협업과 성장을 위한<br class="hidden sm:inline" /> 상상캔버스 공간 예약 포털
           </h1>
           <p class="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
             라운지부터 대형 강의실, 소규모 회의실, 루프탑까지 8개 맞춤형 공간의 실시간 가용 현황을 확인하고 간편하게 예약하세요.
@@ -337,7 +337,7 @@
       <div class="space-y-4">
         <div class="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900">상상우리캔버스 공간 안내 (8개 공간)</h2>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">상상캔버스 공간 안내 (8개 공간)</h2>
             <p class="text-xs sm:text-sm text-slate-500">행사 규모와 목적에 맞는 공간을 선택해 바로 예약을 진행할 수 있습니다.</p>
           </div>
         </div>
@@ -885,7 +885,7 @@
       <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
         <div>
           <span class="text-[11px] font-bold text-indigo-600 uppercase">SCR-02 · SPACE RESERVATION</span>
-          <h3 class="text-lg font-bold text-slate-900">상상우리캔버스 공간 예약 신청</h3>
+          <h3 class="text-lg font-bold text-slate-900">상상캔버스 공간 예약 신청</h3>
         </div>
         <button onclick="closeModal('modal-scr02')" aria-label="닫기" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1360,7 +1360,7 @@
     // 공간별 소개글 ('공간 소개' 버튼). 시설 항목은 공간 사진과 기존 안내에 근거해 작성했습니다.
     const ROOM_INTROS = {
       lounge: {
-        intro: '상상우리캔버스의 얼굴과도 같은 2층 메인 라운지입니다. 원목 바닥과 밝은 흰 벽, 높은 천장의 개방감 덕분에 처음 오는 분들도 편안하게 어울릴 수 있습니다. 5500안시 빔프로젝터와 150인치 전동스크린, 무선마이크로 발표와 영상 상영을 진행하고, 이동식 테이블을 행사 성격에 맞춰 자유롭게 배치할 수 있습니다. 창가를 따라 놓인 바 좌석은 쉬는 시간의 대화 공간으로 좋습니다.',
+        intro: '상상캔버스의 얼굴과도 같은 2층 메인 라운지입니다. 원목 바닥과 밝은 흰 벽, 높은 천장의 개방감 덕분에 처음 오는 분들도 편안하게 어울릴 수 있습니다. 5500안시 빔프로젝터와 150인치 전동스크린, 무선마이크로 발표와 영상 상영을 진행하고, 이동식 테이블을 행사 성격에 맞춰 자유롭게 배치할 수 있습니다. 창가를 따라 놓인 바 좌석은 쉬는 시간의 대화 공간으로 좋습니다.',
         features: ['5500안시 빔프로젝터', '150인치 전동스크린', '무선마이크 2대', '현수막 3500×700 (타공 3개)', '강의식 최대 35인 · 의자만 배치 시 50인', '창가 바 테이블 좌석'],
         uses: ['네트워킹 행사', '세미나·설명회', '타운홀 미팅', '커뮤니티 모임'],
         photos: ['img/lounge.jpg', 'img/lounge-wide.jpg']
@@ -3439,7 +3439,7 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `상상우리캔버스_예약정산내역_${getTodayStr()}.csv`;
+      link.download = `상상캔버스_예약정산내역_${getTodayStr()}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
