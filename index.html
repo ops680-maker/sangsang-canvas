@@ -263,8 +263,7 @@
       </div>
 
       <!-- 3) 실시간 시간별 가용 현황표 (SCR-01 핵심 인터랙션) -->
-      <div id="modal-timetable" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto" onclick="if (event.target === this) closeModal('modal-timetable')">
-      <div id="scr01-timetable-section" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xl space-y-4 max-w-6xl w-full my-auto modal-animate" role="dialog" aria-modal="true" aria-labelledby="timetable-title">
+      <div id="scr01-timetable-section" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4 scroll-mt-24">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 id="timetable-title" class="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -286,9 +285,6 @@
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
             <button onclick="resetPublicDateToday()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">오늘</button>
-            <button onclick="closeModal('modal-timetable')" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="현황표 닫기">
-              <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
           </div>
         </div>
 
@@ -331,7 +327,6 @@
         <div id="public-timetable-wrapper" class="overflow-x-auto no-select rounded-xl border border-slate-200">
           <!-- JS로 렌더링 -->
         </div>
-      </div>
       </div>
 
     </section>
@@ -1482,8 +1477,6 @@
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !document.getElementById('modal-room-intro').classList.contains('hidden')) {
         closeModal('modal-room-intro');
-      } else if (e.key === 'Escape' && !document.getElementById('modal-timetable').classList.contains('hidden')) {
-        closeModal('modal-timetable');
       }
     });
 
@@ -2229,12 +2222,10 @@
       const gridDate = document.getElementById('public-grid-date');
       if (quickDate && gridDate.value !== quickDate) onPublicDateChange(quickDate);
       else renderPublicTimetable();
-      document.getElementById('modal-timetable').classList.remove('hidden');
-      lucide.createIcons();
+      document.getElementById('scr01-timetable-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function proceedWithSelectedSlot() {
-      closeModal('modal-timetable');
       if (!publicSelection) {
         openCustomerBookingModal();
         return;
