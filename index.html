@@ -395,6 +395,42 @@
           </div>
         </div>
       </div>
+      <!-- 7) 예약 안내 · 이용 규칙 · 오시는 길 (공식 홈페이지 sangsangcanvas.com 안내 반영) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900"><i data-lucide="phone-call" class="w-5 h-5 text-indigo-600"></i>예약 안내</h2>
+          <ul class="space-y-2 text-sm text-slate-700 leading-relaxed">
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span><strong class="text-slate-900">당일 · 익일 오전 · 주말 예약</strong>은 전화로 문의해 주세요.</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>평일 <strong class="text-slate-900">오후 5시부터 다음 출근일 오전 10시까지</strong>는 예약 업무를 하지 않습니다. (예: 금요일 오후 5시 ~ 월요일 오전 10시)</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>사전 예약이 있을 수 있어, 모든 예약은 <strong class="text-slate-900">담당자와 통화한 뒤 확정</strong>됩니다.</span></li>
+          </ul>
+          <a href="tel:0222855064" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
+            <i data-lucide="phone" class="w-4 h-4"></i>02-2285-5064
+          </a>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900"><i data-lucide="clipboard-list" class="w-5 h-5 text-indigo-600"></i>이용 규칙</h2>
+          <ul class="space-y-2 text-sm text-slate-700 leading-relaxed">
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>간단한 다과와 음료는 반입할 수 있습니다. 도시락 이상의 음식은 사전에 협의해 주세요.</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>마이크·앰프가 필요하면 미리 알려 주세요.</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>테이블과 의자는 원하는 대로 배치할 수 있지만 공간 매니저가 도와드리지는 않으며, 사용 후 원래대로 복구해 주셔야 합니다.</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>쓰레기는 분리수거함에 나눠 버려 주세요.</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>집기를 파손하면 배상 책임이 있습니다.</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>행사 물품은 사전 협의 후 택배로 받을 수 있으며, 분실·누락 시 상상캔버스는 책임지지 않습니다.</span></li>
+          </ul>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900"><i data-lucide="map-pin" class="w-5 h-5 text-indigo-600"></i>오시는 길</h2>
+          <p class="text-sm text-slate-900 font-semibold">서울 중구 퇴계로 205 2,3층</p>
+          <ul class="space-y-2 text-sm text-slate-700 leading-relaxed">
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>지하철 3·4호선 <strong class="text-slate-900">충무로역 8번 출구</strong> 인근</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span>1층 <strong class="text-slate-900">오발탄 입구</strong>로 들어와 계단으로 올라오세요.</span></li>
+            <li class="flex gap-2"><span class="text-indigo-600 font-bold">·</span><span><strong class="text-slate-900">주차 공간이 없어</strong> 주차를 지원하지 않습니다. 대중교통을 이용해 주세요.</span></li>
+          </ul>
+        </div>
+      </div>
     </section>
 
 
@@ -846,7 +882,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row md:items-start md:justify-between gap-6 text-xs text-slate-500 leading-relaxed">
       <div class="space-y-1.5">
         <strong class="block text-sm text-slate-800">주식회사 상상우리</strong>
-        <p>서울 중구 퇴계로 205 2,3층</p>
+        <p>서울 중구 퇴계로 205 2,3층 (1층 오발탄 입구 · 충무로역 8번 출구 인근, 주차 불가)</p>
         <p>사업자등록번호 117-81-84651</p>
       </div>
       <div class="space-y-1.5 md:text-right">
@@ -876,6 +912,12 @@
       </div>
 
       <form id="customer-booking-form" onsubmit="submitCustomerBooking(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <!-- 예약 업무 시간 안내 -->
+        <div class="flex gap-2.5 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-3 text-xs text-amber-900 leading-relaxed">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <p><strong>당일 · 익일 오전 · 주말 예약은 전화(<a href="tel:0222855064" class="underline font-bold">02-2285-5064</a>)로 문의해 주세요.</strong> 평일 오후 5시 ~ 다음 출근일 오전 10시에는 예약 업무를 하지 않으며, 모든 예약은 담당자와 통화한 뒤 확정됩니다.</p>
+        </div>
+
         <!-- 1. 내부/외부 구분 토글 -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">신청자 구분 선택 <span class="text-rose-500">*</span></label>
@@ -1226,7 +1268,7 @@
         name: '지혜룸 (2F)',
         shortName: '지혜룸',
         floor: '2F',
-        category: '대강의실',
+        category: '중강의실',
         baseCapacity: 20,
         maxCapacity: 24,
         allowExcessHeadcount: false,
@@ -1269,7 +1311,7 @@
         allowOffPeak: false,
         componentRooms: [],
         note: '평일 주간(09~18시)만 운영 · 정기권 무상',
-        description: '1:1 코칭, 채용 인터뷰, 프라이빗 상담을 위한 독립 방음 상담 공간입니다.',
+        description: '1:1 코칭, 채용 인터뷰, 프라이빗 상담을 위한 2~4인 상담실로, 총 7개 룸을 운영합니다.',
         themeColor: 'from-rose-500 to-pink-600'
       },
       combined: {
@@ -1331,50 +1373,55 @@
     // 공간별 소개글 ('공간 소개' 버튼). 시설 항목은 공간 사진과 기존 안내에 근거해 작성했습니다.
     const ROOM_INTROS = {
       lounge: {
-        intro: '상상우리캔버스의 얼굴과도 같은 2층 메인 라운지입니다. 원목 바닥과 밝은 흰 벽, 높은 천장의 개방감 덕분에 처음 오는 분들도 편안하게 어울릴 수 있습니다. 정면의 대형 스크린으로 발표와 영상 상영을 진행하고, 이동식 테이블을 행사 성격에 맞춰 자유롭게 배치할 수 있습니다. 창가를 따라 놓인 바 좌석은 쉬는 시간의 대화 공간으로 좋습니다.',
-        features: ['대형 스크린·프로젝터', '이동식 테이블과 의자', '창가 바 테이블 좌석', '개방형 원목 바닥 공간'],
+        intro: '상상우리캔버스의 얼굴과도 같은 2층 메인 라운지입니다. 원목 바닥과 밝은 흰 벽, 높은 천장의 개방감 덕분에 처음 오는 분들도 편안하게 어울릴 수 있습니다. 5500안시 빔프로젝터와 150인치 전동스크린, 무선마이크로 발표와 영상 상영을 진행하고, 이동식 테이블을 행사 성격에 맞춰 자유롭게 배치할 수 있습니다. 창가를 따라 놓인 바 좌석은 쉬는 시간의 대화 공간으로 좋습니다.',
+        features: ['5500안시 빔프로젝터', '150인치 전동스크린', '무선마이크 2대', '현수막 3500×700 (타공 3개)', '강의식 최대 35인 · 의자만 배치 시 50인', '창가 바 테이블 좌석'],
         uses: ['네트워킹 행사', '세미나·설명회', '타운홀 미팅', '커뮤니티 모임'],
         photos: ['img/lounge.jpg', 'img/lounge-wide.jpg']
       },
       gyeongheom: {
-        intro: '강의와 교육에 맞춰 꾸민 2층 대형 강의실입니다. 바퀴 달린 강의용 책상이 열을 맞춰 놓여 있어 강의식, 모둠식 등 진행 방식에 따라 배치를 빠르게 바꿀 수 있습니다. 천장형 빔프로젝터와 음향 장비가 갖춰져 있어 별도 장비 없이 바로 강의를 시작할 수 있습니다.',
-        features: ['천장형 빔프로젝터', '음향 장비', '이동식 강의용 책상', '스탠드형 냉난방기'],
+        intro: '강의와 교육에 맞춰 꾸민 2층 대형 강의실입니다. 바퀴 달린 강의용 책상이 열을 맞춰 놓여 있어 강의식, 모둠식 등 진행 방식에 따라 배치를 빠르게 바꿀 수 있습니다. 5000안시 빔프로젝터와 150인치 전동스크린, 무선마이크가 갖춰져 있어 별도 장비 없이 바로 강의를 시작할 수 있습니다.',
+        features: ['5000안시 빔프로젝터', '150인치 전동스크린', '무선마이크 2대', '현수막 4000×700 (타공 3개)', '강의식 최대 30인 · 조별 모임 24인', '이동식 강의용 책상'],
+        notice: '라운지에서 행사가 있을 경우 소음이 겹칠 수 있습니다.',
         uses: ['기업·기관 교육', '특강·강연', '집단 면접', '자격·직무 교육'],
         photos: ['img/gyeongheom.jpg']
       },
       jawon: {
         intro: '3층에 따로 떨어져 있는 독립형 대형 강의실입니다. 행사장이 몰린 2층과 동선이 나뉘어 있어 외부 소음 없이 강의와 실습에 집중하기 좋습니다. 하루 종일 이어지는 기업 교육이나 워크숍처럼 몰입이 필요한 프로그램에 추천합니다.',
-        features: ['3층 독립 공간', '기준 24인 · 최대 30인 강의 배치'],
+        features: ['5000안시 빔프로젝터', '150인치 전동스크린', '무선마이크 2대', '현수막 4000×700 (타공 3개)', '강의식 최대 30인 · 조별 모임 24인', '3층 독립 공간'],
+        notice: '라운지에서 행사가 있을 경우 소음이 겹칠 수 있습니다.',
         uses: ['기업 교육', '워크숍', '집중 실습 과정'],
         photos: []
       },
       jihye: {
-        intro: '흰색 톤으로 정돈된 2층 중규모 강의실입니다. 기본 배치는 서로 얼굴을 보며 이야기하기 좋은 ㄷ자 테이블이라 토의와 분임 활동에 잘 어울립니다. 정면의 화이트보드와 천장형 프로젝터를 함께 쓸 수 있고, 옆의 라운지와 폴딩도어로 이어져 있어 큰 행사로 확장할 수도 있습니다.',
-        features: ['ㄷ자 토의형 테이블 배치', '대형 화이트보드', '천장형 프로젝터', '라운지와 폴딩도어 연결'],
+        intro: '흰색 톤으로 정돈된 2층 중강의실입니다. 기본 배치는 서로 얼굴을 보며 이야기하기 좋은 ㄷ자 테이블이라 토의와 분임 활동에 잘 어울립니다. 빔프로젝터와 150인치 전동스크린을 쓸 수 있고, 옆의 라운지와 폴딩도어로 이어져 있어 큰 행사로 확장할 수도 있습니다.',
+        features: ['5000안시 빔프로젝터', '150인치 전동스크린', '현수막 4400×700 (타공 3개)', '강의식 최대 24인 · ㄷ자 배치 16인', '라운지와 폴딩도어 연결'],
+        notice: '라운지에서 행사가 있을 경우 소음이 겹칠 수 있습니다.',
         uses: ['분임 토의', '중규모 교육', '워크숍', '회의·간담회'],
         photos: ['img/jihye.jpg']
       },
       toktok: {
-        intro: '4~6명이 둘러앉기 좋은 2층 소회의실입니다. 원목 회의 테이블 앞에 대형 모니터가 있어 노트북 화면을 띄워 함께 보거나 화상 회의를 하기 편합니다. 창이 있어 답답하지 않고, 작은 팀이 아이디어를 나누기에 알맞은 아늑한 크기입니다.',
-        features: ['대형 모니터', '6인 원목 회의 테이블', '테이블 매립형 콘센트', '창문·벽걸이 냉난방기'],
+        intro: '4~6명이 둘러앉기 좋은 2층 소회의실입니다. 원목 회의 테이블 앞에 40인치 모니터가 있어 노트북 화면을 띄워 함께 보거나 화상 회의를 하기 편합니다. 창이 있어 답답하지 않고, 작은 팀이 아이디어를 나누기에 알맞은 아늑한 크기입니다.',
+        features: ['40인치 모니터', '회의식 최대 6인', '원목 회의 테이블', '창문·벽걸이 냉난방기'],
+        notice: '라운지에서 행사가 있을 경우 소음이 겹칠 수 있습니다. 평일 저녁과 주말은 운영하지 않습니다.',
         uses: ['팀 회의', '화상 미팅', '브레인스토밍', '소규모 스터디'],
         photos: ['img/toktok.jpg']
       },
       sangdam: {
-        intro: '2~4명이 조용히 대화할 수 있는 2층 상담 공간입니다. 벽면 전체에 흡음 패널을 둘러 대화가 밖으로 새지 않도록 했습니다. 한쪽 벽의 유리 화이트보드와 모니터를 활용해 자료를 보며 이야기할 수 있어 코칭이나 면접에도 적합합니다.',
-        features: ['흡음 패널 벽면', '유리 화이트보드', '모니터', '벽걸이 냉난방기'],
+        intro: '2~4명이 조용히 대화할 수 있는 2층 상담실 [Re:]로, 같은 크기의 룸 7개를 운영합니다. 벽면 전체에 흡음 패널을 둘러 대화가 밖으로 새지 않도록 했습니다. 화이트보드와 TV형 모니터를 활용해 자료를 보며 이야기할 수 있어 코칭이나 면접에도 적합합니다.',
+        features: ['2~4인 수용, 총 7개 룸', '화이트보드', 'TV형 모니터', '흡음 패널 벽면'],
+        notice: '평일 저녁과 주말은 운영하지 않습니다.',
         uses: ['1:1 코칭·상담', '채용 인터뷰', '멘토링', '프라이빗 미팅'],
         photos: ['img/sangdam.jpg']
       },
       combined: {
         intro: '라운지와 지혜룸 사이의 폴딩도어를 열어 하나로 쓰는 2층 통합 홀입니다. 컬러 기둥이 돋보이는 라운지의 개방감과 지혜룸의 강의 환경을 함께 쓸 수 있어 최대 80명까지 수용합니다. 본행사는 지혜룸 쪽에서, 네트워킹과 휴식은 라운지 쪽에서 나눠 진행하기 좋습니다.',
-        features: ['폴딩도어 개방형 통합 공간', '최대 80인 수용', '프로젝터·대형 스크린', '라운지 휴게·네트워킹 공간'],
+        features: ['폴딩도어 개방형 통합 공간', '최대 80인 수용', '라운지·지혜룸 빔프로젝터와 150인치 전동스크린', '라운지 무선마이크 2대'],
         uses: ['대규모 세미나·포럼', '컨퍼런스', '발표회·데모데이', '기념 행사'],
         photos: ['img/combined.jpg', 'img/jihye-to-lounge.jpg']
       },
       rooftop: {
         intro: '충무로 도심 빌딩 사이에서 하늘을 마주하는 3층 야외 루프탑입니다. 인조 잔디 위에 테이블과 캠핑 의자가 놓여 있고, 해가 지면 머리 위 스트링 조명이 켜져 분위기가 한층 좋아집니다. 실내 행사를 마친 뒤의 뒤풀이나 가벼운 야외 모임에 잘 어울립니다.',
-        features: ['인조 잔디 야외 공간', '스트링 조명', '테이블·캠핑 의자', '도심 전망'],
+        features: ['기준 6인 (초과 시 150,000원/h, 평일 주간)', '테이블·의자 제공 가능', '인조 잔디와 스트링 조명', '그 밖의 옵션은 사전 협의'],
         uses: ['네트워킹 파티', '야외 소셜 이벤트', '팀 빌딩', '행사 뒤풀이'],
         photos: ['img/rooftop.jpg']
       }
@@ -1410,6 +1457,7 @@
             </div>
           </div>
           <p class="text-sm text-slate-700 leading-relaxed">${escapeHTML(info.intro)}</p>
+          ${info.notice ? `<p class="flex gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"><i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>${escapeHTML(info.notice)}</p>` : ''}
           ${extra ? `<div class="grid grid-cols-1 gap-3">${extra}</div>` : ''}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
