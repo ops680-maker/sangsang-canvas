@@ -56,7 +56,9 @@
     .room-card:hover .room-photo { transform: scale(1.04); }
     /* 모바일 터치 영역 44px 확보 */
     @media (max-width: 640px) {
-      #main-nav button { min-height: 44px; }
+      #main-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 0 1rem 2px; width: calc(100% + 2rem); }
+      #main-nav::-webkit-scrollbar { display: none; }
+      #main-nav button { min-height: 44px; white-space: nowrap; flex-shrink: 0; }
     }
     /* 동작 줄이기 설정: 움직임 대신 즉시 전환 */
     @media (prefers-reduced-motion: reduce) {
@@ -115,6 +117,21 @@
           <button id="nav-scr01" onclick="switchTab('scr01')" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
             <i data-lucide="calendar-check" class="w-4 h-4"></i>
             <span>1. 예약 접수 첫페이지</span>
+          </button>
+
+          <button id="nav-spaces" onclick="switchTab('spaces')" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            <span>공간 안내</span>
+          </button>
+
+          <button id="nav-pricing" onclick="switchTab('pricing')" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all flex items-center gap-1.5">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+            <span>이용 요금</span>
+          </button>
+
+          <button id="nav-process" onclick="switchTab('process')" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all flex items-center gap-1.5">
+            <i data-lucide="list-checks" class="w-4 h-4"></i>
+            <span>이용 절차</span>
           </button>
 
           <button id="nav-lookup" onclick="openLookupModal()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all flex items-center gap-1.5">
@@ -312,6 +329,10 @@
         </div>
       </div>
 
+    </section>
+
+    <!-- 공간 안내 (전체 공개) -->
+    <section id="view-spaces" class="hidden space-y-6">
       <!-- 4) 8개 공간 카드 (고유한 맞춤형 SVG 일러스트 적용 — 자원룸·톡톡룸 중복 이미지 제거) -->
       <div class="space-y-4">
         <div class="flex flex-wrap items-end justify-between gap-2">
@@ -324,7 +345,10 @@
           <!-- JS로 8개 공간 카드 동적 렌더링 -->
         </div>
       </div>
+    </section>
 
+    <!-- 이용 요금 및 운영 정책 (전체 공개) -->
+    <section id="view-pricing" class="hidden space-y-6">
       <!-- 5) 공간·요금 마스터 표 -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div>
@@ -349,7 +373,10 @@
           </table>
         </div>
       </div>
+    </section>
 
+    <!-- 이용 절차 (전체 공개) -->
+    <section id="view-process" class="hidden space-y-6">
       <!-- 6) 이용 절차 4단계 -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
         <h2 class="text-lg font-bold text-slate-900 mb-4">공간 예약 및 이용 절차 (4단계)</h2>
@@ -440,7 +467,7 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">이용자 구분</label>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" id="admin-type-internal" onclick="setAdminUserType('internal')" class="py-2 px-3 rounded-xl text-xs font-bold border border-purple-600 bg-purple-50 text-purple-800 transition-all">
-                  정기권 이용자 (50% 감면)
+                  정기권 이용자
                 </button>
                 <button type="button" id="admin-type-external" onclick="setAdminUserType('external')" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-all">
                   외부 기업·기관
@@ -699,7 +726,7 @@
               <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
                 <th class="py-3 px-4">이용 월 (YYYY-MM)</th>
                 <th class="py-3 px-4 text-center">확정 건수</th>
-                <th class="py-3 px-4 text-right">정기권 정산액 (50% 감면)</th>
+                <th class="py-3 px-4 text-right">정기권 정산액</th>
                 <th class="py-3 px-4 text-right">외부 기업·기관 매출액</th>
                 <th class="py-3 px-4 text-right">월별 통합 확정 합계</th>
               </tr>
@@ -796,7 +823,7 @@
           <ul class="space-y-2 text-xs text-slate-600 leading-relaxed">
             <li>• <strong>운영 시간:</strong> 09:00 ~ 21:00 (1시간 단위 예약)</li>
             <li>• <strong>단가 구분:</strong> 평일 09~18시 주간 단가 / 평일 18~21시 및 주말(토·일) 할증 단가</li>
-            <li>• <strong>정기권 이용자:</strong> 외부 요금의 50% 감면 (단, 톡톡룸·상담실은 전액 무상)</li>
+            <li>• <strong>정기권 이용자:</strong> 정기권 요금 적용 (톡톡룸·상담실은 전액 무상)</li>
             <li>• <strong>결합공간 연동:</strong> <code>combined(라운지+지혜룸)</code> 예약 시 라운지와 지혜룸 동시 점유 및 역방향 차단</li>
             <li>• <strong>라운지(40인 초과):</strong> 40인 초과 시 50,000원/1회 추가금 가산</li>
             <li>• <strong>루프탑(6인 초과):</strong> 평일 주간 6인 이하 120,000원/h, 6인 초과 시 150,000원/h 적용</li>
@@ -1750,7 +1777,7 @@
       }
 
       currentTab = tabId;
-      ['scr01', 'scr03', 'scr04', 'scr05'].forEach(id => {
+      ['scr01', 'spaces', 'pricing', 'process', 'scr03', 'scr04', 'scr05'].forEach(id => {
         const el = document.getElementById(`view-${id}`);
         const btn = document.getElementById(`nav-${id}`);
         if (el) el.classList.toggle('hidden', id !== tabId);
@@ -2597,7 +2624,7 @@
       if (type === 'internal') {
         intBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-purple-600 bg-purple-50 text-purple-800 transition-all';
         extBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-all';
-        paySel.innerHTML = `<option value="정기권 정산">정기권 정산 (50% 감면 / 톡톡·상담실 무상)</option>`;
+        paySel.innerHTML = `<option value="정기권 정산">정기권 정산</option>`;
       } else {
         extBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-50 text-emerald-800 transition-all';
         intBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-all';
